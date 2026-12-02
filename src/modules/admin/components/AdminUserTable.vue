@@ -3,7 +3,8 @@ import { computed, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import { NCCU_ORGANIZATION, SUSPEND_REASON_LABELS, USER_STATUS_LABELS } from "@/modules/admin/constants";
-import type { AdminUserRow } from "@/modules/admin/types/admin.types";
+import OrganizationCombobox, { type OrganizationOption } from "@/modules/admin/components/OrganizationCombobox.vue";
+import type { AdminUserRow, AdminUserStatus } from "@/modules/admin/types/admin.types";
 
 const props = defineProps<{
   users: AdminUserRow[];
@@ -18,21 +19,67 @@ const idOf = (user: AdminUserRow): string => (isExternal(user) ? "校外" : user
 const organizationOf = (user: AdminUserRow): string =>
   isExternal(user) ? user.organization || "—" : NCCU_ORGANIZATION;
 
-const search = ref("");
+// 搜尋條件：輸入中的是 draft，按下搜尋才套用到 applied
+type StatusFilter = "" | AdminUserStatus;
+interface SearchFilters {
+  name: string;
+  id: string;
+  organization: string;
+  status: StatusFilter;
+}
+
+const emptyFilters = (): SearchFilters => ({ name: "", id: "", organization: "", status: "" });
+const draft = ref<SearchFilters>(emptyFilters());
+const applied = ref<SearchFilters>(emptyFilters());
+
+const handleSearch = (): void => {
+  applied.value = { ...draft.value };
+};
+
+// 目前清單中所有單位與人數，人數多的排前面（選單只用來排序，不顯示人數）
+const organizationOptions = computed<OrganizationOption[]>(() => {
+  const counts = new Map<string, number>();
+  for (const user of props.users) {
+    const organization = organizationOf(user);
+    if (organization === "—") continue;
+    counts.set(organization, (counts.get(organization) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([value, count]) => ({ value, count }));
+});
+
+const includes = (text: string, keyword: string): boolean =>
+  !keyword || text.toLowerCase().includes(keyword.toLowerCase());
+
 const filteredUsers = computed(() => {
-  const keyword = search.value.trim().toLowerCase();
-  if (!keyword) return props.users;
-  return props.users.filter((user) =>
-    [user.name, idOf(user), organizationOf(user), user.email].some((text) => text.toLowerCase().includes(keyword))
+  const name = applied.value.name.trim();
+  const id = applied.value.id.trim();
+  const organization = applied.value.organization.trim();
+  const { status } = applied.value;
+  return props.users.filter(
+    (user) =>
+      includes(user.name, name) &&
+      includes(idOf(user), id) &&
+      includes(organizationOf(user), organization) &&
+      (!status || user.status === status)
   );
 });
 </script>
 
 <template>
   <div class="user-table">
-    <div class="search-bar">
-      <input v-model="search" type="search" placeholder="搜尋姓名、編號、單位或 email..." aria-label="搜尋使用者" />
-    </div>
+    <form class="search-bar" role="search" @submit.prevent="handleSearch">
+      <input v-model="draft.name" type="text" placeholder="姓名" aria-label="姓名" />
+      <input v-model="draft.id" type="text" placeholder="編號" aria-label="編號" />
+      <!-- 點開列出前五大單位，打字從全部單位找，也可以輸入清單外的單位 -->
+      <OrganizationCombobox v-model="draft.organization" :options="organizationOptions" placeholder="所屬單位" />
+      <select v-model="draft.status" aria-label="狀態">
+        <option value="">全部狀態</option>
+        <option v-for="(label, value) in USER_STATUS_LABELS" :key="value" :value="value">{{ label }}</option>
+      </select>
+      <button class="search-bar__submit" type="submit">搜尋</button>
+    </form>
 
     <div class="user-table__scroll">
       <table>
@@ -81,17 +128,55 @@ const filteredUsers = computed(() => {
 }
 
 .search-bar {
-  border-bottom: 1px solid #000;
-  padding-bottom: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 8px;
 }
 
-.search-bar input {
-  width: 100%;
-  border: 0;
-  padding: 8px 0;
+.search-bar input,
+.search-bar select {
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid #000;
+  padding: 0 10px;
+  background: #fff;
+  color: #000;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   outline: none;
+}
+
+.search-bar input:focus,
+.search-bar select:focus {
+  box-shadow: inset 0 0 0 1px #000;
+}
+
+.search-bar__submit {
+  min-height: 38px;
+  border: 1px solid #000;
+  padding: 0 20px;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-bar__submit:hover {
+  background: #fff;
+  color: #000;
+}
+
+/* 窄螢幕改成兩欄，搜尋按鈕獨佔一列 */
+@media (max-width: 720px) {
+  .search-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-bar__submit {
+    grid-column: 1 / -1;
+  }
 }
 
 .user-table__scroll {
