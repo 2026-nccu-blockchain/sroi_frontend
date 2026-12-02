@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue";
 import { getGroupInfo, getGroupRole } from "@/modules/workspace/api/workspace.api";
 import GroupDetail from "@/modules/workspace/components/GroupDetail.vue";
 import ProjectList from "@/modules/workspace/components/ProjectList.vue";
-import { useProjectPhaseTab } from "@/modules/workspace/composables/useProjectPhaseTab";
+import { useProjectFilters } from "@/modules/workspace/composables/useProjectFilters";
 import { GROUP_BUCKET_LABELS, STATUS_TO_BUCKET, toProjectErrorMessage } from "@/modules/workspace/constants";
 import { useProjectStore } from "@/modules/workspace/store/project.store";
 import type { GroupInfo, GroupRole, WorkspaceProject } from "@/modules/workspace/types/workspace.types";
@@ -30,7 +30,7 @@ const projectStore = useProjectStore();
 const groupProjects = computed(() =>
   projectStore.projectsWithForms.filter((project) => project.group_id === props.groupId)
 );
-const phaseTab = useProjectPhaseTab();
+const filters = useProjectFilters();
 // 組長、編輯者可以新增；刪除專案後端只允許組長
 const canCreateProject = computed(() => role.value === "leader" || role.value === "editor");
 const canDeleteProject = (): boolean => role.value === "leader";
@@ -104,7 +104,7 @@ watch(() => props.groupId, loadGroup, { immediate: true });
     <GroupDetail v-else-if="group" :group="group" :eyebrow="`我的群組 · ${GROUP_BUCKET_LABELS[bucket]}`">
       <ProjectList
         v-if="group.status === 'verified'"
-        v-model:tab="phaseTab"
+        v-model:filters="filters"
         :projects="groupProjects"
         :loading="projectStore.loading"
         :error="projectStore.error"

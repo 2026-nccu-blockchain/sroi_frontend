@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId } from "vue";
 
-export interface OrganizationOption {
-  value: string;
-  count: number;
-}
+import type { OrganizationOption } from "@/shared/utils/organization";
 
-// options 已依人數由多到少排序
+// options 已依數量由多到少排序
 const props = defineProps<{ options: OrganizationOption[]; placeholder?: string }>();
 const model = defineModel<string>({ required: true });
 

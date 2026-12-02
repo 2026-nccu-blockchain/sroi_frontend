@@ -3,8 +3,9 @@ import { computed, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import { NCCU_ORGANIZATION, SUSPEND_REASON_LABELS, USER_STATUS_LABELS } from "@/modules/admin/constants";
-import OrganizationCombobox, { type OrganizationOption } from "@/modules/admin/components/OrganizationCombobox.vue";
 import type { AdminUserRow, AdminUserStatus } from "@/modules/admin/types/admin.types";
+import OrganizationCombobox from "@/shared/components/OrganizationCombobox.vue";
+import { rankOrganizations } from "@/shared/utils/organization";
 
 const props = defineProps<{
   users: AdminUserRow[];
@@ -36,18 +37,10 @@ const handleSearch = (): void => {
   applied.value = { ...draft.value };
 };
 
-// 目前清單中所有單位與人數，人數多的排前面（選單只用來排序，不顯示人數）
-const organizationOptions = computed<OrganizationOption[]>(() => {
-  const counts = new Map<string, number>();
-  for (const user of props.users) {
-    const organization = organizationOf(user);
-    if (organization === "—") continue;
-    counts.set(organization, (counts.get(organization) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([value, count]) => ({ value, count }));
-});
+// 目前清單中所有單位，人數多的排前面（人數只用來排序，不顯示）
+const organizationOptions = computed(() =>
+  rankOrganizations(props.users.map(organizationOf).filter((organization) => organization !== "—"))
+);
 
 const includes = (text: string, keyword: string): boolean =>
   !keyword || text.toLowerCase().includes(keyword.toLowerCase());

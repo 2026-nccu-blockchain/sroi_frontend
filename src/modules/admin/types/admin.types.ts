@@ -1,6 +1,13 @@
 import type { AccountType, EnrollmentInfo } from "@/modules/auth/types/auth.types";
 import type { ApiEnvelope } from "@/shared/api/http";
-import type { Group, GroupInfo, ProjectListItem, ProjectPhaseTab } from "@/modules/workspace/types/workspace.types";
+import type {
+  Group,
+  GroupInfo,
+  ProjectFilters,
+  ProjectListItem,
+  ProjectPhaseTab
+} from "@/modules/workspace/types/workspace.types";
+import type { OrganizationOption } from "@/shared/utils/organization";
 
 export type UserRole = "admin" | "db_editor" | "normal";
 export type ManagedRole = "admin" | "db_editor";
@@ -106,10 +113,8 @@ export interface OneGroupResponse extends ApiEnvelope, GroupInfo {}
 // 所有專案的第一層分頁
 export type AdminProjectScope = "all" | "personal" | "group";
 
-export interface AdminProjectQuery {
+export interface AdminProjectQuery extends ProjectFilters {
   scope: AdminProjectScope;
-  phase: ProjectPhaseTab;
-  q: string;
   page: number;
   page_size: number;
 }
@@ -123,4 +128,6 @@ export interface AdminProjectPage {
   scope_counts: Record<AdminProjectScope, number>;
   // 目前 scope 底下各狀態的數量
   phase_counts: Record<ProjectPhaseTab, number>;
+  // 所屬單位下拉選單，專案數多的排前面
+  organizations: OrganizationOption[];
 }

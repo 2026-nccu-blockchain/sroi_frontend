@@ -67,16 +67,24 @@ export const getOneGroup = (groupId: string): Promise<OneGroupResponse> =>
 export const approveGroup = (groupId: string): Promise<ApiEnvelope> =>
   httpClient.post<ApiEnvelope>(`/admin/confirm_group/${encodeURIComponent(groupId)}`);
 
-export const getAllProjects = (query: AdminProjectQuery): Promise<AdminProjectPage> =>
-  httpClient.get<AdminProjectPage>(
-    `/project/all?${new URLSearchParams({
-      scope: query.scope,
-      phase: query.phase,
-      q: query.q,
-      page: String(query.page),
-      page_size: String(query.page_size)
-    })}`
-  );
+export const getAllProjects = (query: AdminProjectQuery): Promise<AdminProjectPage> => {
+  const params = new URLSearchParams({
+    scope: query.scope,
+    page: String(query.page),
+    page_size: String(query.page_size)
+  });
+  const optional: [string, string][] = [
+    ["name", query.name],
+    ["organization", query.organization],
+    ["owner", query.owner],
+    ["month_from", query.monthFrom],
+    ["month_to", query.monthTo]
+  ];
+  for (const [key, value] of optional) if (value.trim()) params.set(key, value.trim());
+  // 狀態複選：?phase=a&phase=b
+  for (const phase of query.phases) params.append("phase", phase);
+  return httpClient.get<AdminProjectPage>(`/project/all?${params}`);
+};
 
 export const rejectGroup = (groupId: string, reason: string): Promise<ApiEnvelope> =>
   httpClient.post<ApiEnvelope>(`/admin/unconfirm_group/${encodeURIComponent(groupId)}`, { reason });
