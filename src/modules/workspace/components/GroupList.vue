@@ -6,6 +6,7 @@ import { GROUP_BUCKET_LABELS, GROUP_BUCKETS } from "@/modules/workspace/constant
 import type { Group, GroupBucketKey, GroupBuckets } from "@/modules/workspace/types/workspace.types";
 import DateInput from "@/shared/components/DateInput.vue";
 import { formatTaipeiDate, toDateValue } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 
 const props = withDefaults(
   defineProps<{
@@ -147,11 +148,17 @@ const leaderSummary = (group: Group): string => {
       </div>
 
       <article v-for="{ group, to } in rows" :key="group.group_id" class="group-row">
-        <RouterLink v-if="to" class="group-row__title" :to="to">{{ group.title }}</RouterLink>
-        <span v-else class="group-row__title group-row__title--static">{{ group.title }}</span>
-        <span data-label="組長" class="leaders" :title="leaderNames(group)">{{ leaderSummary(group) }}</span>
-        <span data-label="群組描述" class="desc">{{ group.desc }}</span>
-        <span v-if="showReason" data-label="不同意原因" class="reason">{{ group.reason || "—" }}</span>
+        <RouterLink v-if="to" class="group-row__title" :to="to" :title="fullTextTitle(group.title)">
+          {{ truncateText(group.title) }}
+        </RouterLink>
+        <span v-else class="group-row__title group-row__title--static" :title="fullTextTitle(group.title)">
+          {{ truncateText(group.title) }}
+        </span>
+        <span data-label="組長" :title="leaderNames(group)">{{ truncateText(leaderSummary(group)) }}</span>
+        <span data-label="群組描述" :title="fullTextTitle(group.desc)">{{ truncateText(group.desc) }}</span>
+        <span v-if="showReason" data-label="不同意原因" class="reason" :title="fullTextTitle(group.reason)">
+          {{ group.reason ? truncateText(group.reason) : "—" }}
+        </span>
         <span data-label="期間" class="group-list__period">{{ formatTaipeiDate(group.begin) }} — {{ formatTaipeiDate(group.end) }}</span>
         <div v-if="showAction" class="group-row__action">
           <button class="button button--danger" type="button" @click="emit('delete', group)">刪除</button>
@@ -298,24 +305,7 @@ h1 {
   color: #000;
 }
 
-.leaders {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 .reason {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   color: #c00;
 }
 
@@ -353,10 +343,12 @@ h1 {
   text-align: right;
 }
 
+/* 固定高度、不換行，每一列高度一樣；手機版疊成多行時改回 auto */
 .group-row {
-  min-height: 82px;
+  height: 82px;
   border-bottom: 1px solid #000;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .group-row__title {
@@ -427,6 +419,7 @@ h1 {
   }
 
   .group-row {
+    height: auto;
     grid-template-columns: 1fr auto;
     gap: 12px 20px;
     padding: 22px 0;

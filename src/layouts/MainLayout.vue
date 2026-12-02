@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import { usePendingEnrollmentCount } from "@/modules/admin/composables/usePendingEnrollmentCount";
 import { useAuth } from "@/modules/auth/composables/useAuth";
 import { ADMIN_ROLES, WORKSPACE_ROLES } from "@/modules/auth/constants";
 import { ROLE_LABELS } from "@/modules/profile/constants";
@@ -13,6 +14,16 @@ const { user, logout } = useAuth();
 const canUseWorkspace = computed(() => WORKSPACE_ROLES.includes(user.value?.role ?? ""));
 const isAdmin = computed(() => ADMIN_ROLES.includes(user.value?.role ?? ""));
 const roleLabel = computed(() => ROLE_LABELS[user.value?.role ?? ""] ?? user.value?.role);
+
+// 管理員才查在學驗證待審人數；登入身分改變時重新查
+const { count: pendingEnrollmentCount, refresh: refreshPendingEnrollments } = usePendingEnrollmentCount();
+watch(
+  isAdmin,
+  (admin) => {
+    if (admin) void refreshPendingEnrollments();
+  },
+  { immediate: true }
+);
 
 // 側邊欄收合狀態記在瀏覽器，重新整理後維持；讀寫失敗（無痕、封鎖儲存）就用預設展開
 const SIDEBAR_COLLAPSED_KEY = "sroi_sidebar_collapsed";
@@ -92,6 +103,13 @@ const handleLogout = async (): Promise<void> => {
               </RouterLink>
               <RouterLink class="sidebar__link" to="/admin/enrollments" active-class="sidebar__link--active">
                 <span>在學驗證</span>
+                <span
+                  v-if="pendingEnrollmentCount > 0"
+                  class="sidebar__badge"
+                  :aria-label="`${pendingEnrollmentCount} 位待審`"
+                >
+                  {{ pendingEnrollmentCount }}
+                </span>
               </RouterLink>
               <RouterLink class="sidebar__link" to="/admin/groups" active-class="sidebar__link--active">
                 <span>所有群組</span>
@@ -244,6 +262,20 @@ const handleLogout = async (): Promise<void> => {
   background: #000;
   color: #fff;
   font-weight: 700;
+}
+
+/* 待審人數；紅底在目前所在頁的黑底連結上也看得清楚 */
+.sidebar__badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #c00;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 .sidebar__user {

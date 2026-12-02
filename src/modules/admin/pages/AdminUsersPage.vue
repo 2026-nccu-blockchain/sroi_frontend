@@ -33,6 +33,7 @@ import { ROLE_LABELS } from "@/modules/profile/constants";
 import ConfirmDialog from "@/modules/workspace/components/ConfirmDialog.vue";
 import DeleteConfirmDialog from "@/shared/components/DeleteConfirmDialog.vue";
 import { formatTaipeiDate } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 
 const ROLE_TABS: { key: UserRole; field: UserListField }[] = [
   { key: "admin", field: "admin" },
@@ -344,7 +345,7 @@ const handleRowAction = async (years?: number): Promise<void> => {
           <div class="invitation__info">
             <span class="invitation__email">{{ invitation.email }}</span>
             <span class="muted">
-              {{ invitation.organization }}・{{ invitation.valid_years }} 年・
+              <span :title="fullTextTitle(invitation.organization)">{{ truncateText(invitation.organization) }}</span>・{{ invitation.valid_years }} 年・
               <template v-if="invitation.status === 'link_expired'"><strong class="invitation__expired">連結已過期</strong></template>
               <template v-else>連結 {{ formatTaipeiDate(invitation.expires_at) }} 到期</template>
             </span>
@@ -551,13 +552,13 @@ h1 {
   border-top: 2px solid #000;
 }
 
+/* 固定高度：按鈕固定在右邊，不會因為空間不夠掉到下一行 */
 .invitation {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
-  min-height: 64px;
+  gap: 16px;
+  height: 64px;
   padding: 10px 0;
   border-bottom: 1px solid #000;
 }
@@ -566,12 +567,15 @@ h1 {
   display: grid;
   gap: 4px;
   min-width: 0;
+  white-space: nowrap;
 }
 
+/* Email 保持完整；只有畫面窄到放不下時才用「…」 */
 .invitation__email {
+  overflow: hidden;
   font-size: 15px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
 }
 
 .invitation__expired {
@@ -580,6 +584,7 @@ h1 {
 
 .invitation__actions {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
 }
 

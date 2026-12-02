@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { GROUP_ROLE_LABELS } from "@/modules/workspace/constants";
 import type { GroupInfo, GroupRole } from "@/modules/workspace/types/workspace.types";
 import { formatTaipeiDate } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 
 const props = withDefaults(defineProps<{ group: GroupInfo; eyebrow?: string }>(), { eyebrow: "我的群組" });
 
@@ -52,8 +53,8 @@ const sections = computed(() => [
 
         <ul v-if="section.users.length" class="people__list">
           <li v-for="user in section.users" :key="user.user_id" class="people__item">
-            <span class="people__name">{{ user.name }}</span>
-            <span class="people__id">{{ user.campus_id }}</span>
+            <span class="people__name" :title="fullTextTitle(user.name)">{{ truncateText(user.name) }}</span>
+            <span class="people__id" :title="fullTextTitle(user.campus_id)">{{ truncateText(user.campus_id) }}</span>
           </li>
         </ul>
         <p v-else class="people__empty">尚無{{ section.title }}</p>
@@ -190,6 +191,7 @@ h2 {
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid #000;
+  white-space: nowrap;
 }
 
 .people__name {

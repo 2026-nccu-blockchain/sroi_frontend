@@ -9,6 +9,7 @@ import {
   getOneUser,
   rejectEnrollment
 } from "@/modules/admin/api/admin.api";
+import { usePendingEnrollmentCount } from "@/modules/admin/composables/usePendingEnrollmentCount";
 import { toAdminErrorMessage } from "@/modules/admin/constants";
 import type { AdminUserDetail } from "@/modules/admin/types/admin.types";
 import type { EnrollmentState } from "@/modules/auth/types/auth.types";
@@ -125,7 +126,11 @@ const reason = ref("");
 const deciding = ref(false);
 const result = ref("");
 
+const { refresh: refreshPendingEnrollments } = usePendingEnrollmentCount();
+
 const reloadAfterReview = async (): Promise<void> => {
+  // 通過、退回、延長之後，側邊欄的待審人數也要更新
+  void refreshPendingEnrollments();
   try {
     await loadUser();
   } catch (err) {

@@ -5,6 +5,7 @@ import type { RouteLocationRaw } from "vue-router";
 import { NCCU_ORGANIZATION, SUSPEND_REASON_LABELS, USER_STATUS_LABELS } from "@/modules/admin/constants";
 import type { AdminUserRow, AdminUserStatus } from "@/modules/admin/types/admin.types";
 import OrganizationCombobox from "@/shared/components/OrganizationCombobox.vue";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 import { rankOrganizations } from "@/shared/utils/organization";
 
 const props = defineProps<{
@@ -88,16 +89,16 @@ const filteredUsers = computed(() => {
         </thead>
         <tbody>
           <tr v-for="user in filteredUsers" :key="user.user_id">
-            <td>
+            <td :title="fullTextTitle(user.name)">
               <!-- 停權帳號已軟刪除，沒有詳細頁 -->
-              <span v-if="user.status === 'suspended'" class="user-table__name">{{ user.name }}</span>
+              <span v-if="user.status === 'suspended'" class="user-table__name">{{ truncateText(user.name) }}</span>
               <RouterLink v-else class="user-table__name user-table__name--link" :to="linkTo(user)">
-                {{ user.name }}
+                {{ truncateText(user.name) }}
               </RouterLink>
             </td>
-            <td>{{ idOf(user) }}</td>
-            <td>{{ organizationOf(user) }}</td>
-            <td class="user-table__email">{{ user.email }}</td>
+            <td :title="fullTextTitle(idOf(user))">{{ truncateText(idOf(user)) }}</td>
+            <td :title="fullTextTitle(organizationOf(user))">{{ truncateText(organizationOf(user)) }}</td>
+            <td>{{ user.email }}</td>
             <td>
               <span class="status" :class="`status--${user.status}`">{{ USER_STATUS_LABELS[user.status] }}</span>
               <span v-if="user.suspend_reason" class="user-table__reason">{{ SUSPEND_REASON_LABELS[user.suspend_reason] }}</span>
@@ -211,9 +212,10 @@ th {
   text-underline-offset: 4px;
 }
 
-.user-table__email {
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* 每一列固定高度：14px 上下留白 + 30px 按鈕 */
+tbody td {
+  height: 58px;
+  box-sizing: border-box;
 }
 
 .user-table__action {
@@ -234,9 +236,9 @@ th {
   font-weight: 700;
 }
 
+/* 停權原因接在狀態後面，不換行，列高才不會變 */
 .user-table__reason {
-  display: block;
-  margin-top: 4px;
+  margin-left: 6px;
   color: #777;
   font-size: 13px;
 }

@@ -2,15 +2,19 @@
 import { onMounted, ref } from "vue";
 
 import { getPendingEnrollments } from "@/modules/admin/api/admin.api";
+import { usePendingEnrollmentCount } from "@/modules/admin/composables/usePendingEnrollmentCount";
 import { toAdminErrorMessage } from "@/modules/admin/constants";
 import type { PendingEnrollmentsResponse } from "@/modules/admin/types/admin.types";
 import { formatTaipeiDate } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 
 type PendingUser = PendingEnrollmentsResponse["users"][number];
 
 const users = ref<PendingUser[]>([]);
 const loading = ref(false);
 const pageError = ref("");
+// 載入清單時順便更新側邊欄的待審人數
+const { setCount } = usePendingEnrollmentCount();
 
 // 審核在使用者詳細頁進行；帶 from 讓詳細頁的返回連結回到這裡
 const reviewLink = (user: PendingUser) => ({
@@ -24,6 +28,7 @@ onMounted(async () => {
   pageError.value = "";
   try {
     users.value = (await getPendingEnrollments()).users;
+    setCount(users.value.length);
   } catch (err) {
     pageError.value = toAdminErrorMessage(err);
   } finally {
@@ -58,11 +63,11 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="user in users" :key="user.user_id">
-              <td>
-                <RouterLink class="admin-enrollments__name" :to="reviewLink(user)">{{ user.name }}</RouterLink>
+              <td :title="fullTextTitle(user.name)">
+                <RouterLink class="admin-enrollments__name" :to="reviewLink(user)">{{ truncateText(user.name) }}</RouterLink>
               </td>
-              <td>{{ user.campus_id || "—" }}</td>
-              <td class="admin-enrollments__email">{{ user.email }}</td>
+              <td :title="fullTextTitle(user.campus_id)">{{ user.campus_id ? truncateText(user.campus_id) : "—" }}</td>
+              <td>{{ user.email }}</td>
               <td>{{ formatTaipeiDate(user.submitted_at) }}</td>
               <td class="admin-enrollments__action">
                 <RouterLink class="button button--primary" :to="reviewLink(user)">審核</RouterLink>
@@ -140,9 +145,10 @@ td {
   text-underline-offset: 4px;
 }
 
-.admin-enrollments__email {
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* 每一列固定高度：14px 上下留白 + 30px 按鈕 */
+tbody td {
+  height: 58px;
+  box-sizing: border-box;
 }
 
 .admin-enrollments__action {

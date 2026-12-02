@@ -15,6 +15,7 @@ import type { ProjectFilters, ProjectListItem } from "@/modules/workspace/types/
 import DateInput from "@/shared/components/DateInput.vue";
 import OrganizationCombobox from "@/shared/components/OrganizationCombobox.vue";
 import { formatProjectPeriod } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 import { rankOrganizations, type OrganizationOption } from "@/shared/utils/organization";
 
 // 我的專案、群組專案、管理員所有專案共用；權限由父層判斷後傳進來
@@ -172,15 +173,17 @@ const projectLink = (project: T): RouteLocationRaw => ({
 
       <article v-for="{ project, phase } in filteredRows" :key="project.project_id" class="project-row">
         <div class="project-name-cell">
-          <RouterLink class="project-row__title" :to="projectLink(project)">
-            {{ project.name }}
+          <RouterLink class="project-row__title" :to="projectLink(project)" :title="fullTextTitle(project.name)">
+            {{ truncateText(project.name) }}
           </RouterLink>
           <small v-if="isGroupDraft(project)" class="project-row__status">草稿・僅自己可見</small>
         </div>
-        <span data-label="所屬單位">{{ project.organization }}</span>
+        <span data-label="所屬單位" :title="fullTextTitle(project.organization)">{{ truncateText(project.organization) }}</span>
         <span v-if="showOwner" data-label="擁有者" class="project-row__owner">
-          {{ ownerLabel(project) }}
-          <small v-if="project.group_id && project.creator_name">建立者：{{ project.creator_name }}</small>
+          <span :title="fullTextTitle(ownerLabel(project))">{{ truncateText(ownerLabel(project)) }}</span>
+          <small v-if="project.group_id && project.creator_name" :title="fullTextTitle(project.creator_name)">
+            建立者：{{ truncateText(project.creator_name) }}
+          </small>
         </span>
         <span data-label="專案期間">{{ formatProjectPeriod(project.begin, project.end) }}</span>
         <span data-label="專案狀態">
@@ -358,9 +361,11 @@ const projectLink = (project: T): RouteLocationRaw => ({
 }
 
 .project-row {
-  min-height: 82px;
+  /* 固定高度、不換行，每一列高度一樣；窄版疊成多行時改回 auto */
+  height: 82px;
   border-bottom: 1px solid #000;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .project-row__title {
@@ -452,6 +457,7 @@ const projectLink = (project: T): RouteLocationRaw => ({
   }
 
   .project-row {
+    height: auto;
     grid-template-columns: 1fr auto;
     gap: 12px 20px;
     padding: 22px 0;
