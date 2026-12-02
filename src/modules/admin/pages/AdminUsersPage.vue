@@ -253,7 +253,7 @@ const rowDialog = computed(() => {
   const { kind, user } = rowAction.value;
   const who = user.account_type === "external" || !user.campus_id ? `${user.name}（${user.email}）` : `${user.name}（${user.campus_id}）`;
   const messages: Record<RowActionKind, string> = {
-    delete: `確定要刪除 ${who} 嗎？刪除後此帳號會退出所有群組並從列表移除，之後可以用相同的 email 重新註冊。`,
+    delete: `確定要刪除 ${who} 嗎？刪除後此帳號會退出所有群組並從列表移除，姓名、編號、email、所屬單位與在學證明檔案都會清除且無法復原；之後可以用相同的 email 重新註冊。`,
     suspend: `確定要停權 ${who} 嗎？停權後此帳號無法登入、會退出所有群組，且不能再用相同的 email 重新註冊。`,
     unsuspend: `確定要解除 ${who} 的停權嗎？解除後可以再登入，但停權時退出的群組不會自動加回。`
   };
