@@ -252,6 +252,8 @@ export interface Group {
   reason?: string;
   // 只有管理員的所有群組會帶
   creator?: GroupUser | null;
+  // 只有群組列表會帶：所有組長，依加入時間由早到晚
+  leaders?: GroupUser[];
 }
 
 export interface GroupBuckets {
