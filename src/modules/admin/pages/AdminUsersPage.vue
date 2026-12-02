@@ -40,24 +40,15 @@ const ROLE_TABS: { key: UserRole; field: UserListField }[] = [
   { key: "normal", field: "normal_user" }
 ];
 
-// 在學驗證待審的使用者同時也在原本的角色清單裡
-const TABS: { key: UserListTab; field: UserListField }[] = [
-  ...ROLE_TABS,
-  { key: "enrollment", field: "enrollment_pending_user" }
-];
 // 邀請中（校外人士還沒完成設定密碼）放在一般使用者旁邊
-const TAB_KEYS: UserTab[] = ["admin", "db_editor", "normal", "invitations", "enrollment"];
-
-// 需要管理員處理的分頁，有待審項目時標示出來
-const REVIEW_TABS: UserTab[] = ["enrollment"];
+const TAB_KEYS: UserTab[] = ["normal", "invitations", "db_editor", "admin"];
 
 const MANAGED_ROLES: UserTab[] = ["admin", "db_editor"];
 
 const emptyLists = (): Record<UserListTab, AdminUserRow[]> => ({
   admin: [],
   db_editor: [],
-  normal: [],
-  enrollment: []
+  normal: []
 });
 
 const isUserTab = (value: unknown): value is UserTab => TAB_KEYS.includes(value as UserTab);
@@ -75,7 +66,7 @@ const loading = ref(false);
 const pageError = ref("");
 
 // 分頁記在 query，從詳細頁返回時會停在原本的分頁
-const activeTab = ref<UserTab>(isUserTab(route.query.tab) ? route.query.tab : "admin");
+const activeTab = ref<UserTab>(isUserTab(route.query.tab) ? route.query.tab : "normal");
 watch(activeTab, (tab) => router.replace({ query: { ...route.query, tab } }));
 
 const managedRole = computed<ManagedRole | null>(() =>
@@ -94,7 +85,7 @@ const roleOf = computed(() => {
 const loadUsers = async (): Promise<void> => {
   const response = await getAllUsers();
   const lists = emptyLists();
-  for (const { key, field } of TABS) lists[key] = response[field];
+  for (const { key, field } of ROLE_TABS) lists[key] = response[field];
   usersByRole.value = lists;
 };
 
@@ -296,11 +287,17 @@ const handleRowAction = async (years?: number): Promise<void> => {
       </div>
 
       <div v-if="managedRole" class="admin-users__actions">
-        <button class="button button--primary" type="button" @click="openManage('add')">新增</button>
-        <button class="button button--danger" type="button" @click="openManage('remove')">移除</button>
+        <button class="button button--primary" type="button" @click="openManage('add')">
+          新增{{ ROLE_LABELS[managedRole] }}
+        </button>
+        <button class="button button--danger" type="button" @click="openManage('remove')">
+          移除{{ ROLE_LABELS[managedRole] }}
+        </button>
       </div>
       <div v-else-if="activeTab === 'normal' || activeTab === 'invitations'" class="admin-users__actions">
-        <button class="button button--primary" type="button" @click="inviting = true; inviteMessage = null">新增使用者</button>
+        <button class="button button--primary" type="button" @click="inviting = true; inviteMessage = null">
+          新增校外使用者
+        </button>
       </div>
     </div>
 
@@ -314,10 +311,7 @@ const handleRowAction = async (years?: number): Promise<void> => {
           :key="key"
           type="button"
           class="tab-bar__item"
-          :class="{
-            'tab-bar__item--active': activeTab === key,
-            'tab-bar__item--alert': REVIEW_TABS.includes(key) && countOf(key) > 0
-          }"
+          :class="{ 'tab-bar__item--active': activeTab === key }"
           role="tab"
           :aria-selected="activeTab === key"
           @click="activeTab = key"
@@ -380,9 +374,6 @@ const handleRowAction = async (years?: number): Promise<void> => {
       <!-- 點姓名進詳細頁 -->
       <AdminUserTable v-else :key="activeTab" :users="usersByRole[activeTab as UserListTab]" :link-to="detailLink">
         <template #action="{ user }">
-          <span v-if="activeTab === 'enrollment' && user.submitted_at" class="muted">
-            {{ formatTaipeiDate(user.submitted_at) }} 上傳
-          </span>
           <button
             class="button button--small button--danger"
             type="button"
@@ -537,15 +528,6 @@ h1 {
   color: #fff;
 }
 
-.tab-bar__item--alert {
-  border-color: #c00;
-  color: #c00;
-}
-
-.tab-bar__item--alert.tab-bar__item--active {
-  background: #c00;
-  color: #fff;
-}
 
 
 

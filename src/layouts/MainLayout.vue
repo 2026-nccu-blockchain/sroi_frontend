@@ -66,7 +66,7 @@ const handleLogout = async (): Promise<void> => {
           <nav class="sidebar__nav" aria-label="主選單">
             <div v-if="canUseWorkspace" class="sidebar__group">
               <p class="sidebar__label">工作區</p>
-              <RouterLink class="sidebar__link" to="/workspace/projects">
+              <RouterLink class="sidebar__link" to="/workspace/projects" active-class="sidebar__link--active">
                 <span>我的專案</span>
               </RouterLink>
               <RouterLink class="sidebar__link" to="/workspace/groups" active-class="sidebar__link--active">
@@ -76,10 +76,11 @@ const handleLogout = async (): Promise<void> => {
 
             <div class="sidebar__group">
               <p class="sidebar__label">共用資料庫</p>
-              <RouterLink class="sidebar__link" to="/">
+              <!-- "/" 是所有路徑的前綴，要用 exact，否則每一頁都會亮 -->
+              <RouterLink class="sidebar__link" to="/" exact-active-class="sidebar__link--active">
                 <span>專案</span>
               </RouterLink>
-              <RouterLink class="sidebar__link" to="/proxy-variables">
+              <RouterLink class="sidebar__link" to="/proxy-variables" active-class="sidebar__link--active">
                 <span>財務代理變數</span>
               </RouterLink>
             </div>
@@ -88,6 +89,9 @@ const handleLogout = async (): Promise<void> => {
               <p class="sidebar__label">管理</p>
               <RouterLink class="sidebar__link" to="/admin/users" active-class="sidebar__link--active">
                 <span>所有使用者</span>
+              </RouterLink>
+              <RouterLink class="sidebar__link" to="/admin/enrollments" active-class="sidebar__link--active">
+                <span>在學驗證</span>
               </RouterLink>
               <RouterLink class="sidebar__link" to="/admin/groups" active-class="sidebar__link--active">
                 <span>所有群組</span>
@@ -180,7 +184,7 @@ const handleLogout = async (): Promise<void> => {
 
 .sidebar__brand {
   display: inline-block;
-  margin-bottom: 35px;
+  margin-bottom: 24px;
   color: inherit;
   font-size: 22px;
   font-weight: 800;
@@ -190,58 +194,65 @@ const handleLogout = async (): Promise<void> => {
 
 .sidebar__nav {
   display: grid;
-  gap: 28px;
+  gap: 20px;
 }
 
 .sidebar__group,
 .sidebar__account {
   display: grid;
-  gap: 0;
+  gap: 2px;
+}
+
+/* 帳號區和選單用一條線分開 */
+.sidebar__account {
+  margin-top: 24px;
+  border-top: 1px solid #000;
+  padding-top: 16px;
 }
 
 .sidebar__label {
-  margin: 0 0 15px;
+  margin: 0 0 6px;
   white-space: nowrap;
   color: #777;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
+/* 不畫框線，左右多出的 padding 用負 margin 抵銷，文字仍和標題對齊 */
 .sidebar__link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 44px;
-  border: 0;
-  border-top: 1px solid #000;
-  padding: 0;
-  background: transparent;
+  min-height: 36px;
+  margin: 0 -10px;
+  padding: 0 10px;
   color: #000;
-  font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
-  cursor: pointer;
+  transition: background 0.12s ease;
 }
 
-.sidebar__link:last-child {
-  border-bottom: 1px solid #000;
+.sidebar__link:hover {
+  background: #f2f2f2;
+}
+
+.sidebar__link--active,
+.sidebar__link--active:hover {
+  background: #000;
+  color: #fff;
+  font-weight: 700;
 }
 
 .sidebar__user {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   overflow-wrap: anywhere;
-  color: #000000;
-  font-size: 16px;
+  color: #000;
+  font-size: 15px;
   line-height: 1.5;
-  letter-spacing: 0.08em;
-}
-
-.sidebar__user {
+  letter-spacing: 0.06em;
   text-decoration: none;
 }
 
@@ -339,11 +350,8 @@ const handleLogout = async (): Promise<void> => {
     flex: none;
     width: auto;
     min-height: 32px;
-    border: 0;
-  }
-
-  .sidebar__link:last-child {
-    border-bottom: 0;
+    margin: 0;
+    padding: 0 8px;
   }
 }
 </style>

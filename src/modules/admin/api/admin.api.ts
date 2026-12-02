@@ -10,6 +10,7 @@ import type {
   ManagedRole,
   OneGroupResponse,
   OneUserResponse,
+  PendingEnrollmentsResponse,
   RoleAction,
   SearchUserResponse
 } from "@/modules/admin/types/admin.types";
@@ -44,7 +45,10 @@ export const deleteUser = (userId: string): Promise<ApiEnvelope> =>
 export const getOneUser = (userId: string): Promise<OneUserResponse> =>
   httpClient.get<OneUserResponse>(`/admin/one_user/${encodeURIComponent(userId)}`);
 
-// 在學驗證：查看證明檔案、通過（延長一年）、退回（要填原因）
+// 在學驗證：待審清單、查看證明檔案、通過（延長一年）、退回（要填原因）
+export const getPendingEnrollments = (): Promise<PendingEnrollmentsResponse> =>
+  httpClient.get<PendingEnrollmentsResponse>("/admin/pending_enrollments");
+
 export const getEnrollmentProof = (verificationId: string): Promise<Blob> =>
   httpClient.getBlob(`/admin/enrollment_proof/${encodeURIComponent(verificationId)}`);
 

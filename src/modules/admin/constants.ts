@@ -38,7 +38,6 @@ export const SUSPEND_REASON_LABELS: Record<SuspendReason, string> = {
 
 export const TAB_LABELS: Record<UserTab, string> = {
   ...(ROLE_LABELS as Record<UserRole, string>),
-  enrollment: "在學驗證",
   invitations: "邀請中"
 };
 

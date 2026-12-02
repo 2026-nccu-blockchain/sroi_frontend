@@ -6,8 +6,8 @@ export type UserRole = "admin" | "db_editor" | "normal";
 export type ManagedRole = "admin" | "db_editor";
 export type RoleAction = "add" | "remove";
 
-// 在學驗證、邀請中不是角色，但在所有使用者頁面中也是分頁
-export type UserTab = UserRole | "enrollment" | "invitations";
+// 邀請中不是角色，但在所有使用者頁面中也是分頁
+export type UserTab = UserRole | "invitations";
 export type UserListTab = Exclude<UserTab, "invitations">;
 
 export type ReviewDecision = "approve" | "reject";
@@ -42,10 +42,14 @@ export interface AdminUserRow extends Omit<AdminUser, "campus_id"> {
 export type UserListField =
   | "admin"
   | "db_editor"
-  | "normal_user"
-  | "enrollment_pending_user";
+  | "normal_user";
 
 export interface AllUserResponse extends ApiEnvelope, Record<UserListField, AdminUserRow[]> {}
+
+// 在學驗證：等待審核的使用者，submitted_at 是上傳時間
+export interface PendingEnrollmentsResponse extends ApiEnvelope {
+  users: (AdminUserRow & { submitted_at: string })[];
+}
 
 export interface SearchUserResponse extends ApiEnvelope {
   users: AdminUser[];
