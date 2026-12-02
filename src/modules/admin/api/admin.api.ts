@@ -32,6 +32,14 @@ export const updateUserRole = (role: ManagedRole, action: RoleAction, userId: st
 export const suspendUser = (userId: string): Promise<ApiEnvelope> =>
   httpClient.post<ApiEnvelope>(`/admin/suspend_user/${encodeURIComponent(userId)}`);
 
+// 解除停權：恢復成一般使用者，可以再登入；停權時退出的群組不會自動加回
+export const unsuspendUser = (userId: string): Promise<ApiEnvelope> =>
+  httpClient.post<ApiEnvelope>(`/admin/unsuspend_user/${encodeURIComponent(userId)}`);
+
+// 刪除：只能刪除一般使用者；跟停權不同，之後可以用相同 email 重新註冊
+export const deleteUser = (userId: string): Promise<ApiEnvelope> =>
+  httpClient.delete<ApiEnvelope>(`/admin/delete_user/${encodeURIComponent(userId)}`);
+
 export const getOneUser = (userId: string): Promise<OneUserResponse> =>
   httpClient.get<OneUserResponse>(`/admin/one_user/${encodeURIComponent(userId)}`);
 

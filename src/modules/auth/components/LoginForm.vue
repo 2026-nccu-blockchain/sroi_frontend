@@ -49,7 +49,7 @@ const onSubmit = (): void => {
   }
   const emailPrefix = normalizeEmailPrefix(form.emailPrefix);
   if (!emailPrefix) {
-    formatError.value = "請輸入 @ 前面的帳號，只能包含英數字與 . _ % + -";
+    formatError.value = "請輸入 iNCCU 信箱（@ 前面的部分），只能包含英數字與 . _ % + -";
     return;
   }
   formatError.value = "";
@@ -80,12 +80,12 @@ const onSubmit = (): void => {
     </div>
 
     <label v-if="kind === 'nccu'">
-      電子郵件
+      iNCCU 信箱
       <div class="login-form__email">
         <input
           v-model="form.emailPrefix"
           type="text"
-          placeholder="帳號"
+          placeholder="輸入 iNCCU 的信箱"
           autocomplete="username"
           autocapitalize="off"
           spellcheck="false"
@@ -263,9 +263,12 @@ input:focus {
   min-width: 0;
 }
 
+/* 信箱後綴：粗體加大，讓使用者清楚只要輸入 @ 前面的部分 */
 .login-form__domain {
   padding-left: 8px;
-  font-weight: 400;
+  color: #000;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
 }
 

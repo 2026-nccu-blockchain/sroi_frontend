@@ -23,8 +23,16 @@ export interface AdminUser {
   organization?: string | null;
 }
 
-// 不是學生的帳號沒有學號，後端不帶或回傳 null
-export type RawAdminUser = Omit<AdminUser, "campus_id"> & { campus_id?: string };
+export type AdminUserStatus = "active" | "suspended";
+
+// 所有使用者列表的一列（搜尋視窗仍用 AdminUser）
+export interface AdminUserRow extends Omit<AdminUser, "campus_id"> {
+  // 舊的教職員帳號沒有編號
+  campus_id: string | null;
+  email: string;
+  status: AdminUserStatus;
+  account_type: AccountType;
+}
 
 export type UserListField =
   | "admin"
@@ -32,7 +40,7 @@ export type UserListField =
   | "normal_user"
   | "enrollment_pending_user";
 
-export interface AllUserResponse extends ApiEnvelope, Record<UserListField, RawAdminUser[]> {}
+export interface AllUserResponse extends ApiEnvelope, Record<UserListField, AdminUserRow[]> {}
 
 export interface SearchUserResponse extends ApiEnvelope {
   users: AdminUser[];
