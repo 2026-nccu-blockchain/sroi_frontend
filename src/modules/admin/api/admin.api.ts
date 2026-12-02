@@ -32,9 +32,10 @@ export const updateUserRole = (role: ManagedRole, action: RoleAction, userId: st
 export const suspendUser = (userId: string): Promise<ApiEnvelope> =>
   httpClient.post<ApiEnvelope>(`/admin/suspend_user/${encodeURIComponent(userId)}`);
 
-// 解除停權：恢復成一般使用者，可以再登入；停權時退出的群組不會自動加回
-export const unsuspendUser = (userId: string): Promise<ApiEnvelope> =>
-  httpClient.post<ApiEnvelope>(`/admin/unsuspend_user/${encodeURIComponent(userId)}`);
+// 解除停權：可以再登入，停權時退出的群組不會自動加回。
+// 校外帳號已過使用期限時要帶 years 一併延長；學生在學驗證逾期，後端會改成明年再驗證
+export const unsuspendUser = (userId: string, years?: number): Promise<ApiEnvelope> =>
+  httpClient.post<ApiEnvelope>(`/admin/unsuspend_user/${encodeURIComponent(userId)}`, years ? { years } : {});
 
 // 刪除：只能刪除一般使用者；跟停權不同，之後可以用相同 email 重新註冊
 export const deleteUser = (userId: string): Promise<ApiEnvelope> =>

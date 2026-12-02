@@ -24,6 +24,8 @@ export interface AdminUser {
 }
 
 export type AdminUserStatus = "active" | "suspended";
+// 停權原因：suspended 管理員停權；enrollment_expired 在學驗證逾期；external_expired 使用期限到期
+export type SuspendReason = "suspended" | "enrollment_expired" | "external_expired";
 
 // 所有使用者列表的一列（搜尋視窗仍用 AdminUser）
 export interface AdminUserRow extends Omit<AdminUser, "campus_id"> {
@@ -31,7 +33,10 @@ export interface AdminUserRow extends Omit<AdminUser, "campus_id"> {
   campus_id: string | null;
   email: string;
   status: AdminUserStatus;
+  suspend_reason?: SuspendReason | null;
   account_type: AccountType;
+  // 校外帳號的使用期限
+  valid_until?: string | null;
 }
 
 export type UserListField =

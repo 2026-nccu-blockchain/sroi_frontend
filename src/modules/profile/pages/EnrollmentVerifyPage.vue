@@ -130,7 +130,7 @@ const handleLogout = async (): Promise<void> => {
 
       <p v-if="state === 'required'" class="notice">
         依學號判斷，你已就學滿四年。請在 <strong>{{ deadlineText }}</strong> 前上傳在學證明，由管理員審核通過後可再使用一年；
-        期限內沒有上傳，帳號會被停用。上傳後即可照常使用系統。
+        期限內沒有上傳，帳號會被停權。上傳後即可照常使用系統。
       </p>
       <div v-else-if="state === 'rejected'" class="notice notice--danger">
         <p>你上傳的在學證明未通過審核，請在 <strong>{{ deadlineText }}</strong> 前重新上傳。</p>
@@ -141,7 +141,7 @@ const handleLogout = async (): Promise<void> => {
         如果上傳錯檔案，可以在截止前重新上傳，會取代原本的檔案。
       </p>
       <p v-else-if="state === 'expired'" class="notice notice--danger">
-        已超過驗證期限，帳號即將停用。如有疑問請聯絡管理員。
+        已超過驗證期限，帳號即將停權。如有疑問請聯絡管理員。
       </p>
       <p v-else class="notice">目前不需要在學驗證。</p>
 

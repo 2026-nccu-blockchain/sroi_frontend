@@ -16,6 +16,7 @@ import {
 import AdminUserTable from "@/modules/admin/components/AdminUserTable.vue";
 import InviteExternalDialog from "@/modules/admin/components/InviteExternalDialog.vue";
 import RoleManageDialog from "@/modules/admin/components/RoleManageDialog.vue";
+import UnsuspendDialog from "@/modules/admin/components/UnsuspendDialog.vue";
 import { TAB_LABELS, toAdminErrorMessage } from "@/modules/admin/constants";
 import type {
   AdminUser,
@@ -255,24 +256,26 @@ const rowDialog = computed(() => {
   const messages: Record<RowActionKind, string> = {
     delete: `確定要刪除 ${who} 嗎？刪除後此帳號會退出所有群組並從列表移除，姓名、編號、email、所屬單位與在學證明檔案都會清除且無法復原；之後可以用相同的 email 重新註冊。`,
     suspend: `確定要停權 ${who} 嗎？停權後此帳號無法登入、會退出所有群組，且不能再用相同的 email 重新註冊。`,
-    unsuspend: `確定要解除 ${who} 的停權嗎？解除後可以再登入，但停權時退出的群組不會自動加回。`
+    // 解除停權用 UnsuspendDialog，訊息寫在元件裡
+    unsuspend: ""
   };
   return { title: ROW_ACTION_TEXT[kind].title, message: messages[kind], confirmText: ROW_ACTION_TEXT[kind].confirmText };
 });
 
-const ROW_ACTION_API: Record<RowActionKind, (userId: string) => Promise<unknown>> = {
+const ROW_ACTION_API: Record<RowActionKind, (userId: string, years?: number) => Promise<unknown>> = {
   delete: deleteUser,
   suspend: suspendUser,
   unsuspend: unsuspendUser
 };
 
-const handleRowAction = async (): Promise<void> => {
+// years 只有解除停權已過期的校外帳號時才會帶
+const handleRowAction = async (years?: number): Promise<void> => {
   if (!rowAction.value) return;
   const { kind, user } = rowAction.value;
   rowBusy.value = true;
   rowMessage.value = null;
   try {
-    await ROW_ACTION_API[kind](user.user_id);
+    await ROW_ACTION_API[kind](user.user_id, years);
     await loadUsers();
     rowMessage.value = { text: `${ROW_ACTION_TEXT[kind].done} ${user.name}`, error: false };
   } catch (err) {
@@ -453,12 +456,10 @@ const handleRowAction = async (): Promise<void> => {
       @cancel="pending = null"
     />
 
-    <!-- 列上的操作：解除停權用一般確認窗，刪除、停權用紅色警示窗 -->
-    <ConfirmDialog
-      :open="rowAction?.kind === 'unsuspend'"
-      :title="rowDialog.title"
-      :message="rowDialog.message"
-      :confirm-text="rowDialog.confirmText"
+    <!-- 列上的操作：解除停權（過期要選延長年數）用一般視窗，刪除、停權用紅色警示窗 -->
+    <UnsuspendDialog
+      v-if="rowAction?.kind === 'unsuspend'"
+      :user="rowAction.user"
       :loading="rowBusy"
       @confirm="handleRowAction"
       @cancel="rowAction = null"
@@ -469,7 +470,7 @@ const handleRowAction = async (): Promise<void> => {
       :message="rowDialog.message"
       :confirm-text="rowDialog.confirmText"
       :loading="rowBusy"
-      @confirm="handleRowAction"
+      @confirm="handleRowAction()"
       @cancel="rowAction = null"
     />
   </section>

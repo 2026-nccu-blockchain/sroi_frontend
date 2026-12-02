@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-import { NCCU_ORGANIZATION, USER_STATUS_LABELS } from "@/modules/admin/constants";
+import { NCCU_ORGANIZATION, SUSPEND_REASON_LABELS, USER_STATUS_LABELS } from "@/modules/admin/constants";
 import type { AdminUserRow } from "@/modules/admin/types/admin.types";
 
 const props = defineProps<{
@@ -60,6 +60,7 @@ const filteredUsers = computed(() => {
             <td class="user-table__email">{{ user.email }}</td>
             <td>
               <span class="status" :class="`status--${user.status}`">{{ USER_STATUS_LABELS[user.status] }}</span>
+              <span v-if="user.suspend_reason" class="user-table__reason">{{ SUSPEND_REASON_LABELS[user.suspend_reason] }}</span>
             </td>
             <td class="user-table__action">
               <div class="user-table__buttons"><slot name="action" :user="user" /></div>
@@ -153,6 +154,13 @@ th {
   padding: 2px 8px;
   border: 1px solid currentColor;
   font-weight: 700;
+}
+
+.user-table__reason {
+  display: block;
+  margin-top: 4px;
+  color: #777;
+  font-size: 13px;
 }
 
 .status--active {
