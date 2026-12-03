@@ -12,6 +12,7 @@ import {
   type FinancialProxy
 } from "../api/financialProxy.api";
 import ProxyProposalDialog from "../components/ProxyProposalDialog.vue";
+import { formatExchangeRate } from "../exchangeRate";
 import { useAuth } from "@/modules/auth/composables/useAuth";
 import { PROJECT_REVIEWER_ROLES } from "@/modules/auth/constants";
 import { useDeleteConfirm } from "@/shared/composables/useDeleteConfirm";
@@ -175,6 +176,7 @@ function formatValue(value: string) {
           <tr>
             <th>名稱</th>
             <th>原幣金額</th>
+            <th>預設月平均匯率</th>
             <th>備註</th>
             <th v-if="tab !== 'catalog'">狀態</th>
             <th v-if="tab !== 'catalog'" class="actions-heading">操作</th>
@@ -185,6 +187,12 @@ function formatValue(value: string) {
           <tr v-for="item in filteredProxies" :key="item.proxy_id">
             <td class="name-cell">{{ item.name }}</td>
             <td class="value-cell">{{ item.currency }} {{ formatValue(item.value) }}</td>
+            <td>
+              <template v-if="item.default_exchange_rate_month && item.default_exchange_rate">
+                {{ item.default_exchange_rate_month }} · {{ formatExchangeRate(item.default_exchange_rate) }} TWD
+              </template>
+              <template v-else>—</template>
+            </td>
             <td class="note-cell">{{ item.note || "—" }}</td>
             <td v-if="tab !== 'catalog'"><span class="review-status" :data-status="item.review_status">{{ proxyReviewLabels[item.review_status] }}</span></td>
             <td v-if="tab !== 'catalog'" class="actions-cell">
@@ -202,7 +210,7 @@ function formatValue(value: string) {
           </tr>
 
           <tr v-if="!loading && !error && filteredProxies.length === 0">
-            <td :colspan="tab === 'catalog' ? 3 : 5" class="empty-state">
+            <td :colspan="tab === 'catalog' ? 4 : 6" class="empty-state">
               {{ search ? "找不到符合條件的財務代理變數" : emptyMessages[tab] }}
             </td>
           </tr>

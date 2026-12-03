@@ -33,6 +33,7 @@ import { ApiError } from "@/shared/api/error-handler";
 import { HttpError } from "@/shared/api/http";
 import BaseModal from "@/shared/components/BaseModal.vue";
 import DateInput from "@/shared/components/DateInput.vue";
+import { totalCostsTwd } from "@/modules/workspace/utils/projectCosts";
 import { useDeleteConfirm } from "@/shared/composables/useDeleteConfirm";
 import DeleteConfirmDialog from "@/shared/components/DeleteConfirmDialog.vue";
 import { useUnsavedChanges } from "@/shared/composables/useUnsavedChanges";
@@ -221,13 +222,10 @@ const uploadDialogOpen = ref(false);
 const uploadFailure = ref("");
 const TOO_LARGE_MESSAGE = "檔案超過 10 MB 上限，請壓縮或拆分後再上傳。";
 
-const stakeholderCost = (stakeholder: StakeholderDraft): number =>
-  stakeholder.costs.reduce((total, cost) => total + Number(cost.price) * Number(cost.quantity), 0);
+const stakeholderCost = (stakeholder: StakeholderDraft): number | null => totalCostsTwd(stakeholder.costs);
 
 // 總成本是所有利害關係人的成本加總；儲存前先在畫面上試算，儲存後的值以後端加總為準
-const totalCost = computed(() =>
-  namedStakeholders.value.reduce((total, stakeholder) => total + stakeholderCost(stakeholder), 0)
-);
+const totalCost = computed(() => totalCostsTwd(namedStakeholders.value.flatMap((stakeholder) => stakeholder.costs)));
 
 const formTitleOf = (formId: string | null): string =>
   formId ? projectForms.value.find((form) => form.form_id === formId)?.title || "未命名表單" : "不指定";
@@ -265,6 +263,9 @@ const hydrate = (project: WorkspaceProject): void => {
         cost_id: cost.cost_id,
         name: cost.name,
         price: Number(cost.price),
+        currency: cost.currency ?? "TWD",
+        exchange_rate_month: cost.exchange_rate_month ?? null,
+        exchange_rate: cost.exchange_rate ?? null,
         quantity: Number(cost.quantity),
         funding_source: cost.funding_source
       }))
@@ -391,8 +392,9 @@ const removeStakeholder = async (index: number): Promise<void> => {
   interviewFiles.value = interviewFiles.value.filter((file) => file.stakeholderKey !== target.key);
 };
 
-const formatMoney = (value: number | string): string =>
-  `${Number(value || 0).toLocaleString("zh-TW")} 元`;
+const formatMoney = (value: number | string | null): string => value === null
+  ? "儲存後換算"
+  : `${Number(value || 0).toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 元`;
 
 const normalizedPayload = (): ProjectPayload => ({
   name: draft.name.trim(),
@@ -415,6 +417,8 @@ const normalizedPayload = (): ProjectPayload => ({
       cost_id: cost.cost_id,
       name: cost.name.trim(),
       price: Number(cost.price),
+      currency: cost.currency,
+      exchange_rate_month: cost.exchange_rate_month,
       quantity: Number(cost.quantity),
       funding_source: cost.funding_source.trim()
     })),

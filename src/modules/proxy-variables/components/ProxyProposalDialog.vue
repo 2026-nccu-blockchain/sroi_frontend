@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from "vue";
+import DateInput from "@/shared/components/DateInput.vue";
 import {
   createFinancialProxy,
   proxyCurrencies,
@@ -7,6 +8,7 @@ import {
   type FinancialProxy,
   type FinancialProxyInput
 } from "../api/financialProxy.api";
+import { lastCompletedExchangeMonth } from "../exchangeRate";
 
 const props = defineProps<{ proposal?: FinancialProxy }>();
 const emit = defineEmits<{
@@ -15,12 +17,14 @@ const emit = defineEmits<{
 }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 const doneButton = ref<HTMLButtonElement | null>(null);
-const form = ref<Omit<FinancialProxyInput, "unit">>({
+const form = ref<FinancialProxyInput>({
   name: props.proposal?.name ?? "",
   value: props.proposal?.value ?? "",
   currency: props.proposal?.currency ?? "TWD",
-  note: props.proposal?.note ?? ""
+  note: props.proposal?.note ?? "",
+  default_exchange_rate_month: props.proposal?.default_exchange_rate_month ?? null
 });
+const maxMonth = lastCompletedExchangeMonth();
 const submitted = ref<FinancialProxy | null>(null);
 const saving = ref(false);
 const error = ref("");
@@ -31,6 +35,7 @@ const submit = async (): Promise<void> => {
   if (saving.value) return;
   const name = form.value.name.trim();
   const value = form.value.value.trim();
+  const note = form.value.note.trim();
   if (!name) {
     error.value = "請輸入名稱。";
     return;
@@ -39,18 +44,27 @@ const submit = async (): Promise<void> => {
     error.value = "請輸入有效金額，整數最多 14 位，小數最多 4 位。";
     return;
   }
+  if (form.value.currency !== "TWD" && !form.value.default_exchange_rate_month) {
+    error.value = "請選擇外幣的預設匯率年月。";
+    return;
+  }
+  if (!note) {
+    error.value = "請填寫來源或備註。";
+    return;
+  }
 
   const data = {
     ...form.value,
     name,
     value,
-    note: form.value.note.trim()
+    note,
+    default_exchange_rate_month: form.value.currency === "TWD" ? null : form.value.default_exchange_rate_month
   };
   saving.value = true;
   error.value = "";
   try {
     const result = props.proposal
-      ? await updateFinancialProxy(props.proposal.proxy_id, { ...data, unit: props.proposal.unit })
+      ? await updateFinancialProxy(props.proposal.proxy_id, data)
       : await createFinancialProxy(data);
     submitted.value = result;
     emit("submitted", result);
@@ -81,7 +95,7 @@ const submit = async (): Promise<void> => {
     </section>
 
     <form v-else @submit.prevent="submit">
-      <label>名稱（年份/月）
+      <label>名稱
         <input v-model="form.name" maxlength="255" required autofocus placeholder="例：課後輔導鐘點費" />
       </label>
       <div class="amount-fields">
@@ -94,8 +108,18 @@ const submit = async (): Promise<void> => {
           </select>
         </label>
       </div>
-      <label>來源或備註
-        <textarea v-model="form.note" rows="3" placeholder="例如資料來源、估價依據（選填）"></textarea>
+      <label v-if="form.currency !== 'TWD'">預設匯率年月
+        <DateInput
+          v-model="form.default_exchange_rate_month"
+          type="month"
+          :max="maxMonth"
+          :disabled="saving"
+          required
+        />
+        <small class="hint">選擇已結束的月份。核准後，SROI 會預設套用該月的平均匯率。</small>
+      </label>
+      <label>來源或備註（必填）
+        <textarea v-model="form.note" rows="3" placeholder="例如資料來源、估價依據" required></textarea>
       </label>
       <p class="hint">通過審核後即可用於 SROI 計算。</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
