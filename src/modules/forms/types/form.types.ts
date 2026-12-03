@@ -78,6 +78,8 @@ export interface FormResponse {
   form_id: string;
   project_id: string | null;
   public_token: string | null;
+  public_url: string | null;
+  qr_code_url: string | null;
   author_id: string;
   title: string | null;
   content: string | null;

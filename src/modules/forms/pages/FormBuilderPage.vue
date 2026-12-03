@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useAuth } from "@/modules/auth/composables/useAuth";
@@ -96,23 +96,8 @@ const validationIssues = ref<string[]>([]);
 const showToast = ref(false);
 const publishedLink = ref("");
 const shareSection = ref<HTMLElement | null>(null);
-const qrImage = ref("");
-const qrError = ref("");
-
-watch(publishedLink, async (url, _, onCleanup) => {
-  let cancelled = false;
-  onCleanup(() => { cancelled = true; });
-  qrImage.value = "";
-  qrError.value = "";
-  if (!url) return;
-  try {
-    const { default: QRCode } = await import("qrcode");
-    const image = await QRCode.toDataURL(url, { width: 512, margin: 4 });
-    if (!cancelled) qrImage.value = image;
-  } catch {
-    if (!cancelled) qrError.value = "無法產生 QR Code，請重新整理後再試。";
-  }
-});
+const qrCodeUrl = ref("");
+const qrLoadFailed = ref(false);
 const formStatus = ref<FormResponse["status"]>("draft");
 const shuffleOutcomeQuestions = ref(true);
 const showPublishDialog = ref(false);
@@ -226,9 +211,10 @@ const hydrate = (form: FormResponse): void => {
   questions.value = form.pages.flatMap((page) => page.questions.map(fromResponse));
   activeBlockId.value = blocks.value[0]?.id ?? "";
   activeQuestionId.value = questions.value[0]?.id ?? "";
-  publishedLink.value = form.status === "published" && form.public_token
-    ? `${window.location.origin}/forms/${form.public_token}`
-    : "";
+  publishedLink.value = form.public_url ?? "";
+  const nextQrCodeUrl = form.qr_code_url ?? "";
+  if (qrCodeUrl.value !== nextQrCodeUrl) qrLoadFailed.value = false;
+  qrCodeUrl.value = nextQrCodeUrl;
 };
 
 const initializeForm = async (): Promise<void> => {
@@ -580,8 +566,8 @@ const previewForm = async (): Promise<void> => {
     if (saveError.value) return;
 
     const form = await getForm(formId.value);
-    if (form.public_token) {
-      window.open(`${window.location.origin}/forms/${form.public_token}`, "_blank");
+    if (form.public_url) {
+      window.open(form.public_url, "_blank", "noopener");
       return;
     }
 
@@ -1625,14 +1611,14 @@ onMounted(() => void initializeForm());
         <button v-if="!readOnly" class="mobile-add" type="button" @click="showQuestionTypeMenu = true">＋ 新增問題</button>
         </fieldset>
         <section v-if="publishedLink" ref="shareSection" class="share-link" aria-label="分享已發布的表單">
-          <img v-if="qrImage" class="share-link__qr" :src="qrImage" width="128" height="128" alt="公開填答連結的 QR Code" />
+          <img v-if="qrCodeUrl && !qrLoadFailed" class="share-link__qr" :src="qrCodeUrl" width="128" height="128" alt="公開填答連結的 QR Code" @error="qrLoadFailed = true" />
           <div class="share-link__details">
             <strong>公開填答連結</strong>
             <a class="share-link__url" :href="publishedLink" target="_blank" rel="noopener">{{ publishedLink }}</a>
-            <p v-if="qrError" role="status">{{ qrError }}</p>
+            <p v-if="qrLoadFailed" role="status">無法載入 QR Code，請重新整理後再試。</p>
             <div class="share-link__actions">
               <button type="button" @click="copyPublishedLink">複製連結</button>
-              <a v-if="qrImage" :href="qrImage" download="form-qr-code.png">下載 QR Code</a>
+              <a v-if="qrCodeUrl && !qrLoadFailed" :href="qrCodeUrl" download="form-qr-code.png">下載 QR Code</a>
             </div>
           </div>
         </section>
