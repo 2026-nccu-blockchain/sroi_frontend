@@ -8,6 +8,7 @@ import {
 } from "@/modules/proxy-variables/api/financialProxy.api";
 import ProxyProposalDialog from "@/modules/proxy-variables/components/ProxyProposalDialog.vue";
 import FinancialProxySelect from "@/modules/proxy-variables/components/FinancialProxySelect.vue";
+import { formatExchangeRate } from "@/modules/proxy-variables/exchangeRate";
 import {
   getProject,
   getStakeholderSROI,
@@ -81,14 +82,14 @@ const proxyById = computed(() =>
   new Map(financialProxies.value.map((proxy) => [proxy.proxy_id, proxy]))
 );
 
-const applyFinancialProxy = (outcome: OutcomeValuation, proxy?: FinancialProxyOption): void => {
+const applyFinancialProxy = (outcome: OutcomeValuation, proxy?: FinancialProxyOption, useQuote = true): void => {
   outcome.financial_proxy_name = proxy?.name ?? null;
   outcome.financial_proxy_note = proxy?.note ?? null;
-  outcome.financial_proxy_value = proxy?.value_twd == null ? null : Number(proxy.value_twd);
+  outcome.financial_proxy_value = useQuote && proxy?.value_twd != null ? Number(proxy.value_twd) : null;
   outcome.financial_proxy_amount = proxy?.value ?? null;
   outcome.financial_proxy_currency = proxy?.currency ?? null;
-  outcome.exchange_rate = proxy?.exchange_rate ?? null;
-  outcome.exchange_rate_date = proxy?.exchange_rate_date ?? null;
+  outcome.exchange_rate = useQuote ? proxy?.exchange_rate ?? null : null;
+  outcome.exchange_rate_date = useQuote ? proxy?.exchange_rate_date ?? null : null;
 };
 
 const updateOutcomeMonth = async (outcome: OutcomeValuation, month: string | null): Promise<void> => {
@@ -97,21 +98,24 @@ const updateOutcomeMonth = async (outcome: OutcomeValuation, month: string | nul
   quoteRequests.delete(id);
   quoteErrors.delete(id);
   const proxy = outcome.financial_proxy_id ? proxyById.value.get(outcome.financial_proxy_id) : undefined;
-  outcome.exchange_rate_month = proxy && proxy.currency !== "TWD" ? month : null;
-  applyFinancialProxy(outcome, proxy);
+  const defaultMonth = proxy?.default_exchange_rate_month ?? null;
+  const selectedMonth = proxy && proxy.currency !== "TWD" ? month ?? defaultMonth : null;
+  outcome.exchange_rate_month = selectedMonth;
+  const needsQuote = selectedMonth !== null && selectedMonth !== defaultMonth;
+  applyFinancialProxy(outcome, proxy, !needsQuote);
   ratesRefreshed.value = true;
-  if (!proxy || proxy.currency === "TWD" || !month) return;
+  if (!proxy || !needsQuote) return;
   const request = Symbol();
   quoteRequests.set(id, request);
   try {
-    const datedOptions = await getFinancialProxyOptions(month);
+    const datedOptions = await getFinancialProxyOptions(selectedMonth);
     if (quoteRequests.get(id) !== request) return;
     const datedProxy = datedOptions.find((item) => item.proxy_id === proxy.proxy_id);
     if (datedProxy) applyFinancialProxy(outcome, datedProxy);
     else quoteErrors.set(id, "這筆財務代理變數已無法選用。");
   } catch (caught) {
     if (quoteRequests.get(id) === request) {
-      quoteErrors.set(id, caught instanceof Error ? caught.message : "無法查詢月底匯率。");
+      quoteErrors.set(id, caught instanceof Error ? caught.message : "無法查詢月平均匯率。");
     }
   } finally {
     if (quoteRequests.get(id) === request) quoteRequests.delete(id);
@@ -320,7 +324,7 @@ onMounted(async () => {
             <p v-else-if="stakeholder.input_cost <= 0">請先在此利害關係人中新增成本。</p>
             <p v-else-if="missingFinancialProxy">請先為每項納入的成果選擇財務代理變數。</p>
             <p v-else-if="missingRateMonth">請為納入的外幣代理變數選擇匯率年月。</p>
-            <p v-else-if="missingExchangeRate">{{ quoteRequests.size ? "正在查詢月底匯率。" : "所選月底的匯率暫無資料。" }}</p>
+            <p v-else-if="missingExchangeRate">{{ quoteRequests.size ? "正在查詢月平均匯率。" : "所選月份的匯率暫無資料。" }}</p>
             <p v-else>尚無可採計的成果價值。</p>
           </article>
           <article class="summary-card">
@@ -386,6 +390,7 @@ onMounted(async () => {
                     v-if="outcome.financial_proxy_currency && outcome.financial_proxy_currency !== 'TWD'"
                     class="proxy-choice__calendar"
                     :month="outcome.exchange_rate_month"
+                    :default-month="outcome.financial_proxy_id ? proxyById.get(outcome.financial_proxy_id)?.default_exchange_rate_month : null"
                     :disabled="readOnly || saving"
                     @select="updateOutcomeMonth(outcome, $event)"
                   />
@@ -395,10 +400,10 @@ onMounted(async () => {
                   <template v-if="outcome.financial_proxy_currency !== 'TWD'">
                     <template v-if="outcome.exchange_rate">
                       ≈ {{ formatMoney(outcome.financial_proxy_value) }}<br />
-                      1 {{ outcome.financial_proxy_currency }} ≈ {{ formatNumber(outcome.exchange_rate, 8) }} TWD（{{ outcome.exchange_rate_date }}）
+                      1 {{ outcome.financial_proxy_currency }} ≈ {{ formatExchangeRate(outcome.exchange_rate) }} TWD（{{ outcome.exchange_rate_month }} 月平均）
                     </template>
-                    <template v-else-if="quoteRequests.has(outcome.outcome_id)">・正在查詢月底匯率</template>
-                    <template v-else-if="!quoteErrors.has(outcome.outcome_id)">・{{ outcome.exchange_rate_month ? "所選月底匯率暫無資料" : "請選擇匯率年月" }}</template>
+                    <template v-else-if="quoteRequests.has(outcome.outcome_id)">・正在查詢月平均匯率</template>
+                    <template v-else-if="!quoteErrors.has(outcome.outcome_id)">・{{ outcome.exchange_rate_month ? "所選月份匯率暫無資料" : "請選擇匯率年月" }}</template>
                   </template>
                   <template v-if="outcome.financial_proxy_note"><br />{{ outcome.financial_proxy_note }}</template>
                 </small>

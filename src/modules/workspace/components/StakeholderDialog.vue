@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 
 import ConfirmDialog from "@/modules/workspace/components/ConfirmDialog.vue";
 import CostDialog from "@/modules/workspace/components/CostDialog.vue";
+import { formatExchangeRate } from "@/modules/proxy-variables/exchangeRate";
 import { STAKEHOLDER_OTHER, STAKEHOLDER_RELATIONS, STAKEHOLDER_TYPES } from "@/modules/workspace/constants";
+import { totalCostsTwd } from "@/modules/workspace/utils/projectCosts";
 import { useDeleteConfirm } from "@/shared/composables/useDeleteConfirm";
 import DeleteConfirmDialog from "@/shared/components/DeleteConfirmDialog.vue";
 import type {
@@ -125,11 +127,10 @@ const title = computed(() => {
   return props.stakeholder ? "編輯利害關係人" : "新增利害關係人";
 });
 
-const totalCost = computed(() =>
-  form.costs.reduce((total, cost) => total + Number(cost.price) * Number(cost.quantity), 0)
-);
+const totalCost = computed(() => totalCostsTwd(form.costs));
 
-const formatMoney = (value: number | string): string => `${Number(value || 0).toLocaleString("zh-TW")} 元`;
+const formatMoney = (value: number, currency = "TWD"): string =>
+  `${currency} ${value.toLocaleString("zh-TW", { maximumFractionDigits: 2 })}`;
 
 const confirmOutcome = (): void => {
   const name = newOutcomeName.value.trim();
@@ -163,8 +164,15 @@ const closeCostDialog = (): void => {
 };
 
 const submitCost = (payload: ProjectCostPayload): void => {
-  if (editingCost.value) Object.assign(editingCost.value, payload);
-  else form.costs.push({ key: props.newKey(), ...payload });
+  const cost = editingCost.value;
+  if (cost) {
+    if (cost.currency !== payload.currency || cost.exchange_rate_month !== payload.exchange_rate_month) {
+      cost.exchange_rate = null;
+    }
+    Object.assign(cost, payload);
+  } else {
+    form.costs.push({ key: props.newKey(), ...payload, exchange_rate: null });
+  }
   closeCostDialog();
 };
 
@@ -281,7 +289,7 @@ const confirmDiscard = (): void => {
           <div class="dialog-section__heading">
             <div>
               <h3>成本明細</h3>
-              <p v-if="!readOnly">小計為「金額 × 個數」；專案總成本是所有利害關係人的成本加總。</p>
+              <p v-if="!readOnly">外幣成本會依所選月份的平均匯率換算，再以新臺幣加總。</p>
             </div>
             <button v-if="!readOnly" class="secondary-button" type="button" @click="openCostDialog()">＋ 新增成本</button>
           </div>
@@ -289,9 +297,13 @@ const confirmDiscard = (): void => {
           <article v-for="(cost, index) in form.costs" :key="cost.key" class="cost-row">
             <span class="row-number">{{ String(index + 1).padStart(2, "0") }}</span>
             <div class="field">項目<span class="cost-value">{{ cost.name }}</span></div>
-            <div class="field">金額<span class="cost-value">{{ formatMoney(cost.price) }}</span></div>
+            <div class="field">單價<span class="cost-value">{{ formatMoney(cost.price, cost.currency) }}</span></div>
             <div class="field">個數<span class="cost-value">{{ cost.quantity }}</span></div>
-            <div class="field">小計<span class="cost-value">{{ formatMoney(cost.price * cost.quantity) }}</span></div>
+            <div class="field">原幣小計
+              <span class="cost-value">{{ formatMoney(cost.price * cost.quantity, cost.currency) }}</span>
+              <small v-if="cost.exchange_rate">{{ cost.exchange_rate_month }} 月平均 {{ formatExchangeRate(cost.exchange_rate) }} TWD</small>
+              <small v-else-if="cost.exchange_rate_month">{{ cost.exchange_rate_month }} · 儲存後換算</small>
+            </div>
             <div class="field">經費來源<span class="cost-value">{{ cost.funding_source || "—" }}</span></div>
             <div v-if="!readOnly" class="cost-actions">
               <button class="secondary-button" type="button" @click="openCostDialog(cost)">修改</button>
@@ -300,7 +312,7 @@ const confirmDiscard = (): void => {
           </article>
           <div class="cost-total">
             <span>成本小計</span>
-            <strong>{{ formatMoney(totalCost) }}</strong>
+            <strong>{{ totalCost === null ? "儲存後換算" : formatMoney(totalCost) }}</strong>
           </div>
         </section>
 

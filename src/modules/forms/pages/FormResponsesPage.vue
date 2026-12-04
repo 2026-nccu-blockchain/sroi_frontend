@@ -27,14 +27,22 @@ const formEditPath = computed(() => ({
 
 const form = ref<FormResponse | null>(null);
 const submissions = ref<FormSubmission[]>([]);
+const canViewEmails = ref(false);
+const emailSearch = ref("");
 const selectedId = ref<string | null>(null);
 const viewMode = ref<"summary" | "individual">("summary");
 const loading = ref(true);
 const error = ref("");
 
-const selectedSubmission = computed(() =>
-  submissions.value.find((item) => item.response_id === selectedId.value) ?? null
-);
+const filteredSubmissions = computed(() => {
+  const keyword = emailSearch.value.trim().toLowerCase();
+  return keyword
+    ? submissions.value.filter((item) => item.respondent_email?.toLowerCase().includes(keyword))
+    : submissions.value;
+});
+const selectedSubmission = computed(() => filteredSubmissions.value.find((item) =>
+  item.response_id === selectedId.value
+) ?? filteredSubmissions.value[0] ?? null);
 const questions = computed(() => form.value?.pages.flatMap((page) => page.questions) ?? []);
 const questionById = computed(() => new Map(questions.value.map((question) => [question.question_id, question])));
 const selectedAnswerByQuestion = computed(() => new Map(
@@ -46,7 +54,7 @@ const blockAnswers = computed(() => (form.value?.pages ?? []).map((page) => ({
     question,
     answer: selectedAnswerByQuestion.value.get(question.question_id) ?? null
   }))
-})));
+})).filter((block) => block.questions.length));
 
 const formatDate = (value: string | null): string => value
   ? new Intl.DateTimeFormat("zh-TW", {
@@ -223,24 +231,34 @@ const summaryPages = computed(() => (form.value?.pages ?? []).map((page) => ({
   assessment: !page.is_respondent_info && page.project_outcome_id ? outcomeAssessment(page) : null
 })));
 
-const load = async (): Promise<void> => {
+const load = async (currentProjectId: string, currentFormId: string, signal: AbortSignal): Promise<void> => {
   loading.value = true;
   error.value = "";
+  form.value = null;
+  submissions.value = [];
+  canViewEmails.value = false;
+  emailSearch.value = "";
+  selectedId.value = null;
+  viewMode.value = "summary";
   try {
-    const project = await getProject(projectId.value);
-    if (!project.forms.some((form) => form.form_id === formId.value)) {
+    const project = await getProject(currentProjectId);
+    if (signal.aborted) return;
+    if (!project.forms.some((form) => form.form_id === currentFormId)) {
       throw new Error("這份表單沒有連結到目前專案");
     }
-    const loadedForm = await getForm(formId.value);
+    const loadedForm = await getForm(currentFormId);
+    if (signal.aborted) return;
     if (loadedForm.status !== "published") {
       await router.replace(projectPath.value);
       return;
     }
-    const loadedSubmissions = await getFormSubmissions(formId.value);
+    const loadedSubmissions = await getFormSubmissions(currentFormId);
+    if (signal.aborted) return;
     form.value = loadedForm;
     submissions.value = loadedSubmissions;
-    selectedId.value = loadedSubmissions[0]?.response_id ?? null;
+    canViewEmails.value = project.is_member === true;
   } catch (caught) {
+    if (signal.aborted) return;
     if (caught instanceof HttpError && caught.status === 401) {
       logout();
       await router.replace({ name: "login", query: { redirect: route.fullPath } });
@@ -248,11 +266,15 @@ const load = async (): Promise<void> => {
     }
     error.value = caught instanceof Error ? caught.message : "無法載入回覆資料";
   } finally {
-    loading.value = false;
+    if (!signal.aborted) loading.value = false;
   }
 };
 
-watch([projectId, formId], () => void load(), { immediate: true });
+watch([projectId, formId], ([currentProjectId, currentFormId], _, onCleanup) => {
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  void load(currentProjectId, currentFormId, controller.signal);
+}, { immediate: true });
 </script>
 
 <template>
@@ -286,9 +308,17 @@ watch([projectId, formId], () => void load(), { immediate: true });
         </section>
 
         <template v-else>
-          <div class="view-switch" aria-label="回覆檢視模式">
-            <button type="button" :class="{ active: viewMode === 'summary' }" @click="viewMode = 'summary'">區塊統計</button>
-            <button type="button" :class="{ active: viewMode === 'individual' }" @click="viewMode = 'individual'">個別回覆</button>
+          <div v-if="canViewEmails" class="view-switch" role="group" aria-label="回覆檢視模式">
+            <button
+              type="button"
+              :aria-pressed="viewMode === 'summary'"
+              @click="viewMode = 'summary'"
+            >區塊統計</button>
+            <button
+              type="button"
+              :aria-pressed="viewMode === 'individual'"
+              @click="viewMode = 'individual'"
+            >依信箱查看</button>
           </div>
 
           <div v-if="viewMode === 'summary'" class="block-summary-list">
@@ -378,48 +408,60 @@ watch([projectId, formId], () => void load(), { immediate: true });
             </section>
           </div>
 
-          <div v-else class="responses-layout">
-          <aside class="response-list" aria-label="歷次回覆">
-            <button
-              v-for="(submission, index) in submissions"
-              :key="submission.response_id"
-              type="button"
-              class="response-list__item"
-              :class="{ 'response-list__item--active': selectedId === submission.response_id }"
-              :aria-current="selectedId === submission.response_id ? 'true' : undefined"
-              @click="selectedId = submission.response_id"
-            >
-              <strong>回覆 {{ submissions.length - index }}</strong>
-              <span>{{ submission.respondent_email || "匿名填答" }}</span>
-              <small>{{ formatDate(submission.submitted_at) }}</small>
-            </button>
-          </aside>
-
-          <article v-if="selectedSubmission" class="response-detail">
-            <header class="response-detail__header">
-              <div>
-                <p class="eyebrow">單筆回覆</p>
-                <h2>{{ selectedSubmission.respondent_email || "匿名填答" }}</h2>
-                <p>{{ formatDate(selectedSubmission.submitted_at) }} 提交</p>
+          <div v-else-if="canViewEmails" class="responses-layout">
+            <aside class="response-list" aria-label="填答信箱">
+              <div class="response-list__header">
+                <label for="response-email-search">填答信箱</label>
+                <input
+                  id="response-email-search"
+                  v-model="emailSearch"
+                  type="search"
+                  placeholder="搜尋電子郵件"
+                />
+                <small role="status">{{ filteredSubmissions.length }} 筆回覆</small>
               </div>
-              <span class="status-pill">{{ selectedSubmission.status === "submitted" ? "已提交" : "草稿" }}</span>
-            </header>
+              <div v-if="filteredSubmissions.length" class="response-list__entries">
+                <button
+                  v-for="submission in filteredSubmissions"
+                  :key="submission.response_id"
+                  type="button"
+                  class="response-list__item"
+                  :class="{ 'response-list__item--active': selectedSubmission?.response_id === submission.response_id }"
+                  :aria-current="selectedSubmission?.response_id === submission.response_id ? 'true' : undefined"
+                  @click="selectedId = submission.response_id"
+                >
+                  <strong>{{ submission.respondent_email || "匿名填答" }}</strong>
+                  <small>{{ formatDate(submission.submitted_at) }}</small>
+                </button>
+              </div>
+              <p v-else class="response-list__empty">找不到符合的信箱。</p>
+            </aside>
 
-            <div class="answer-blocks">
-              <section v-for="block in blockAnswers" :key="block.page_id" class="answer-block">
-                <header>
-                  <span>成果區塊</span>
-                  <h3>{{ block.title || "未命名區塊" }}</h3>
-                </header>
-                <dl class="answer-list">
-                  <div v-for="item in block.questions" :key="item.question.question_id" class="answer-item">
-                    <dt>{{ item.question.title || "未命名問題" }}</dt>
-                    <dd>{{ item.answer ? answerText(item.answer) : "未作答" }}</dd>
-                  </div>
-                </dl>
-              </section>
-            </div>
-          </article>
+            <article v-if="selectedSubmission" class="response-detail">
+              <header class="response-detail__header">
+                <div>
+                  <p class="eyebrow">單筆回覆</p>
+                  <h2>{{ selectedSubmission.respondent_email || "匿名填答" }}</h2>
+                  <p>{{ formatDate(selectedSubmission.submitted_at) }}</p>
+                </div>
+                <span class="status-pill">{{ selectedSubmission.status === "submitted" ? "已提交" : "草稿" }}</span>
+              </header>
+
+              <div class="answer-blocks">
+                <section v-for="block in blockAnswers" :key="block.page_id" class="answer-block">
+                  <header>
+                    <span>{{ block.is_respondent_info ? "基本資料區段" : "成果區塊" }}</span>
+                    <h3>{{ block.title || "未命名區塊" }}</h3>
+                  </header>
+                  <dl class="answer-list">
+                    <div v-for="item in block.questions" :key="item.question.question_id" class="answer-item">
+                      <dt>{{ item.question.title || "未命名問題" }}</dt>
+                      <dd>{{ item.answer ? answerText(item.answer) : "未作答" }}</dd>
+                    </div>
+                  </dl>
+                </section>
+              </div>
+            </article>
           </div>
         </template>
       </template>
@@ -452,7 +494,7 @@ h1, h2, p { margin-top: 0; }
 .empty-state p { margin-bottom: 0; color: #817b88; font-size: 14px; }
 .view-switch { display: flex; width: fit-content; margin: 0 0 18px; overflow: hidden; border: 1px solid #d8d0dd; border-radius: 9px; background: #fff; }
 .view-switch button { min-height: 38px; padding: 0 16px; border: 0; background: #fff; color: #756e7a; font: inherit; font-size: 14px; font-weight: 650; }
-.view-switch button.active { background: #765292; color: #fff; }
+.view-switch button[aria-pressed="true"] { background: #765292; color: #fff; }
 .block-summary-list { display: grid; gap: 20px; }
 .block-summary { overflow: hidden; border: 1px solid #e2d9e7; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(42, 27, 50, .04); }
 .block-summary > header { padding: 24px 28px; border-bottom: 1px solid #eee8f1; background: #faf7fc; }
@@ -481,12 +523,18 @@ h1, h2, p { margin-top: 0; }
 .raw-answer-list li { padding: 11px 13px; border-radius: 7px; background: #f8f6f9; color: #5d5662; font-size: 14px; line-height: 1.6; }
 .responses-layout { display: grid; grid-template-columns: minmax(215px, 280px) minmax(0, 1fr); align-items: start; gap: 18px; }
 .response-list { display: grid; overflow: hidden; }
+.response-list__header { display: grid; gap: 8px; padding: 16px 18px; border-bottom: 1px solid #eeeaf0; }
+.response-list__header label { font-size: 14px; font-weight: 750; }
+.response-list__header input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #d8d0dd; border-radius: 7px; color: inherit; font: inherit; font-size: 14px; }
+.response-list__header input:focus-visible { outline: 2px solid #765292; outline-offset: 1px; }
+.response-list__header small, .response-list__empty { color: #716977; font-size: 14px; }
+.response-list__empty { margin: 0; padding: 16px 18px; }
+.response-list__entries { max-height: 65vh; overflow-y: auto; }
 .response-list__item { display: grid; gap: 5px; width: 100%; padding: 18px 20px; border: 0; border-bottom: 1px solid #eeeaf0; background: #fff; color: #292631; text-align: left; cursor: pointer; }
 .response-list__item:last-child { border-bottom: 0; }
 .response-list__item:hover { background: #faf8fc; }
 .response-list__item--active { border-left: 4px solid #765292; padding-left: 16px; background: #f9f5fc; }
-.response-list__item strong { font-size: 14px; }
-.response-list__item span { overflow: hidden; color: #635d69; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.response-list__item strong { font-size: 14px; overflow-wrap: anywhere; }
 .response-list__item small { color: #918a96; font-size: 14px; }
 .response-detail { min-height: 310px; padding: 28px 30px; }
 .response-detail__header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding-bottom: 22px; border-bottom: 1px solid #eeeaf0; }
@@ -507,7 +555,7 @@ h1, h2, p { margin-top: 0; }
   .responses-topbar { padding: 0 18px; }
   .responses-main { width: min(100% - 28px, 560px); padding-top: 24px; }
   .responses-layout { grid-template-columns: 1fr; }
-  .response-list { max-height: 270px; overflow-y: auto; }
+  .response-list__entries { max-height: 230px; }
   .response-detail { padding: 24px 20px; }
   .choice-summary { grid-template-columns: 1fr; }
   .pie-chart { width: 160px; margin: 0 auto; }

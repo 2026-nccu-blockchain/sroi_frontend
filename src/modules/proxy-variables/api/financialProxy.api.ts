@@ -2,10 +2,10 @@
 import { httpClient } from "@/shared/api/http";
 
 export const proxyCurrencies = {
-  TWD: "新臺幣", USD: "美元", JPY: "日圓", EUR: "歐元", GBP: "英鎊",
-  HKD: "港幣", CNY: "人民幣", AUD: "澳幣", KRW: "韓元", SGD: "新加坡元",
-  CAD: "加幣", CHF: "瑞士法郎", THB: "泰銖", VND: "越南盾", MYR: "馬來西亞令吉",
-  IDR: "印尼盾", PHP: "菲律賓披索", NZD: "紐西蘭元", INR: "印度盧比"
+  AUD: "澳幣", CAD: "加幣", CHF: "瑞士法郎", CNY: "人民幣", EUR: "歐元",
+  GBP: "英鎊", HKD: "港幣", IDR: "印尼盾", INR: "印度盧比", JPY: "日圓",
+  KRW: "韓元", MYR: "馬來西亞令吉", NZD: "紐西蘭元", PHP: "菲律賓披索",
+  SGD: "新加坡元", THB: "泰銖", TWD: "新臺幣", USD: "美元", VND: "越南盾"
 } as const;
 
 export type ProxyCurrency = keyof typeof proxyCurrencies;
@@ -23,6 +23,8 @@ export interface FinancialProxy {
   currency: ProxyCurrency;
   note: string;
   review_status: ProxyReviewStatus;
+  default_exchange_rate_month: string | null;
+  default_exchange_rate: string | null;
 }
 
 export interface FinancialProxyInput {
@@ -30,6 +32,7 @@ export interface FinancialProxyInput {
   value: string;
   currency: ProxyCurrency;
   note: string;
+  default_exchange_rate_month: string | null;
 }
 
 export interface FinancialProxyOption extends FinancialProxy {

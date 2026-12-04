@@ -1,22 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { lastCompletedExchangeMonth } from "@/modules/proxy-variables/exchangeRate";
 
 const props = defineProps<{
   month: string | null;
+  defaultMonth?: string | null;
   disabled?: boolean;
 }>();
 const emit = defineEmits<{ select: [month: string | null] }>();
 
-const parts = new Intl.DateTimeFormat("en", {
-  timeZone: "Asia/Taipei", year: "numeric", month: "numeric", day: "numeric"
-}).formatToParts();
-const datePart = (name: "year" | "month" | "day") => Number(parts.find((part) => part.type === name)?.value);
-const todayYear = datePart("year");
-const todayMonth = datePart("month");
-const lastDay = new Date(Date.UTC(todayYear, todayMonth, 0)).getUTCDate();
-const previousMonthOffset = datePart("day") < lastDay ? 1 : 0;
-const availableYear = todayMonth === previousMonthOffset ? todayYear - 1 : todayYear;
-const availableMonth = todayMonth - previousMonthOffset || 12;
+const [availableYear, availableMonth] = lastCompletedExchangeMonth().split("-").map(Number);
 const selectedYear = computed(() => props.month ? Number(props.month.slice(0, 4)) : availableYear);
 const displayedYear = ref(selectedYear.value);
 const years = computed(() => {
@@ -74,7 +67,12 @@ function selectMonth(month: string | null) {
           :aria-pressed="props.month === forMonth(month)"
           @click="selectMonth(forMonth(month))">{{ month }} 月</button>
       </div>
-      <button v-if="props.month" type="button" class="month-picker__clear" @click="selectMonth(null)">清除年月</button>
+      <button
+        v-if="props.month && props.month !== props.defaultMonth"
+        type="button"
+        class="month-picker__clear"
+        @click="selectMonth(null)"
+      >{{ props.defaultMonth ? "使用預設年月" : "清除年月" }}</button>
     </div>
   </details>
 </template>

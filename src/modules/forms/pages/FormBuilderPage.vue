@@ -45,7 +45,6 @@ interface Question {
   title: string;
   description: string;
   type: QuestionType;
-  required: boolean;
   options: QuestionOption[];
   scaleBegin: number;
   scaleEnd: number;
@@ -85,7 +84,6 @@ const defaultConsent = (): ConsentUpdatePayload => ({
   contact_name: "政大「多元共容・文山共好」USR計畫辦公室",
   contact_email: "nccuusr@gmail.com",
   contact_phone: "02-29393091 分機 51479",
-  requires_guardian: true,
   secondary_use_enabled: true
 });
 const consent = ref<ConsentUpdatePayload>(defaultConsent());
@@ -97,6 +95,9 @@ const saveError = ref("");
 const validationIssues = ref<string[]>([]);
 const showToast = ref(false);
 const publishedLink = ref("");
+const shareSection = ref<HTMLElement | null>(null);
+const qrCodeUrl = ref("");
+const qrLoadFailed = ref(false);
 const formStatus = ref<FormResponse["status"]>("draft");
 const shuffleOutcomeQuestions = ref(true);
 const showPublishDialog = ref(false);
@@ -159,7 +160,6 @@ const toPayload = (question: Question, position: number): QuestionPayload => ({
   question_type: typeToApi[question.type],
   title: question.title,
   content: question.type === "description" ? question.description : "",
-  is_required: question.type === "description" ? false : question.required,
   position,
   scale_begin: question.type === "scale" ? question.scaleBegin : null,
   scale_end: question.type === "scale" ? question.scaleEnd : null,
@@ -175,7 +175,6 @@ const fromResponse = (question: QuestionResponse): Question => ({
   title: question.question_type === "DS" ? question.title ?? question.content : question.title ?? "",
   description: question.question_type === "DS" && question.title ? question.content : "",
   type: apiToType[question.question_type],
-  required: question.is_required,
   options: question.options.map((option) => ({ id: option.option_id, label: option.label })),
   scaleBegin: 1,
   scaleEnd: normalizeScaleSize(question.scale_end),
@@ -199,7 +198,6 @@ const hydrate = (form: FormResponse): void => {
       contact_name: form.consent.contact_name,
       contact_email: form.consent.contact_email,
       contact_phone: form.consent.contact_phone,
-      requires_guardian: form.consent.requires_guardian,
       secondary_use_enabled: form.consent.secondary_use_enabled
     }
     : defaultConsent();
@@ -213,9 +211,10 @@ const hydrate = (form: FormResponse): void => {
   questions.value = form.pages.flatMap((page) => page.questions.map(fromResponse));
   activeBlockId.value = blocks.value[0]?.id ?? "";
   activeQuestionId.value = questions.value[0]?.id ?? "";
-  publishedLink.value = form.status === "published" && form.public_token
-    ? `${window.location.origin}/forms/${form.public_token}`
-    : "";
+  publishedLink.value = form.public_url ?? "";
+  const nextQrCodeUrl = form.qr_code_url ?? "";
+  if (qrCodeUrl.value !== nextQrCodeUrl) qrLoadFailed.value = false;
+  qrCodeUrl.value = nextQrCodeUrl;
 };
 
 const initializeForm = async (): Promise<void> => {
@@ -263,7 +262,7 @@ const initializeForm = async (): Promise<void> => {
           project_outcome_id: null,
           is_respondent_info: true,
           title: "基本資料",
-          content: "請填寫以下基本資料，電子郵件將用於確認每人只填寫一次。",
+          content: "請填寫以下基本資料。",
           position: 0,
           questions: []
         }
@@ -525,7 +524,6 @@ if (!blockId) {
     title: type === "description" ? "說明標題" : "未命名問題",
     description: "",
     type: type,
-    required: false,
 
     options:
       type === "choice"
@@ -568,8 +566,8 @@ const previewForm = async (): Promise<void> => {
     if (saveError.value) return;
 
     const form = await getForm(formId.value);
-    if (form.public_token) {
-      window.open(`${window.location.origin}/forms/${form.public_token}`, "_blank");
+    if (form.public_url) {
+      window.open(form.public_url, "_blank", "noopener");
       return;
     }
 
@@ -589,7 +587,6 @@ const previewForm = async (): Promise<void> => {
           : "";
         return `<section class="description"><h2>${esc(question.title)}</h2>${description}</section>`;
       }
-      const required = question.required ? '<span class="required">*</span>' : "";
       let answer = "";
       if (question.type === "text") {
         answer = '<textarea rows="3" placeholder="請輸入回答"></textarea>';
@@ -605,10 +602,17 @@ const previewForm = async (): Promise<void> => {
           `<label class="choice"><input type="${inputType}" name="${esc(question.id)}" value="${index}"><span>${esc(option.label)}</span></label>`
         ).join("");
       }
-      return `<section class="q"><h3>${esc(question.title)} ${required}</h3>${answer}</section>`;
+      return `<section class="q"><h3>${esc(question.title)} <span class="required">*</span></h3>${answer}</section>`;
     };
 
-    const body = blocks.value.map((block) => `
+    const consentPreview = `<section class="block">
+        <h2>${esc(consent.value.title)}</h2>
+        <p>${esc(consent.value.content)}</p>
+        <label>填答者的電子郵件 <span class="required">*</span> <input type="email" placeholder="請輸入電子郵件"></label>
+      </section>`;
+    const body = blocks.value
+      .filter((block) => !block.isRespondentInfo || questionsForBlock(block.id).length > 0)
+      .map((block) => `
       <section class="block">
         <h2>${esc(block.title)}</h2>
         ${block.content ? `<p>${esc(block.content)}</p>` : ""}
@@ -628,7 +632,7 @@ textarea,input[type=date]{box-sizing:border-box;width:100%;padding:12px;border:1
 .choice{display:flex;gap:10px;margin:12px 0}.scale{display:flex;gap:18px;flex-wrap:wrap}
 .scale label{display:grid;justify-items:center;gap:6px}.required{color:#b1485c}.description{padding:22px;border:1px solid #e2dde5;border-radius:10px;background:#fff}.description h2{margin:0;color:#403a44;font-size:16px}.description p{margin:24px 0 0;color:#5f5863;font-size:14px;line-height:1.8;white-space:pre-wrap}
 .badge{display:inline-block;margin-bottom:12px;padding:5px 9px;border-radius:999px;background:#eee7f3;color:#684884;font-size:14px}
-</style></head><body><main><header><span class="badge">預覽模式</span><h1>${esc(formTitle.value)}</h1><p>${esc(formDescription.value)}</p></header>${body}</main></body></html>`);
+</style></head><body><main><header><span class="badge">預覽模式</span><h1>${esc(formTitle.value)}</h1><p>${esc(formDescription.value)}</p></header>${consentPreview}${body}</main></body></html>`);
     previewWindow.document.close();
   } catch (error) {
     saveError.value = error instanceof Error ? error.message : "預覽失敗";
@@ -792,7 +796,7 @@ const addRespondentInfoBlock = async (): Promise<void> => {
     outcomeId: null,
     isRespondentInfo: true,
     title: "基本資料",
-    content: "請填寫以下基本資料，電子郵件將用於確認每人只填寫一次。"
+    content: "請填寫以下基本資料。"
   });
   activeBlockId.value = tempBlockId;
   activeQuestionId.value = "";
@@ -948,6 +952,8 @@ const publish = async (): Promise<void> => {
     showPublishDialog.value = false;
     showToast.value = true;
     window.setTimeout(() => (showToast.value = false), 2400);
+    await nextTick();
+    shareSection.value?.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
     saveError.value = error instanceof Error ? error.message : "發布失敗";
   } finally {
@@ -1332,7 +1338,7 @@ onMounted(() => void initializeForm());
             <span>表單說明</span>
             <textarea v-model="formDescription" rows="3" @input="touch"></textarea>
           </label>
-          <p>更多設定（例如收集電子郵件、截止時間）需要後端欄位支援後再加入。</p>
+          <p>更多設定（例如截止時間）需要後端欄位支援後再加入。</p>
           <button type="button" @click="openQuestionTab">返回問題</button>
         </section>
         <p v-if="saveError" class="connection-error" role="alert">{{ saveError }}</p>
@@ -1374,13 +1380,6 @@ onMounted(() => void initializeForm());
             <li v-for="issue in validationIssues" :key="issue">{{ issue }}</li>
           </ul>
         </section>
-        <section v-if="publishedLink" class="share-link">
-          <div>
-            <strong>公開填答連結</strong>
-            <a :href="publishedLink" target="_blank" rel="noopener">{{ publishedLink }}</a>
-          </div>
-          <button type="button" @click="copyPublishedLink">複製連結</button>
-        </section>
         <fieldset class="readonly-fieldset" :disabled="readOnly">
         <section class="form-heading">
           <div class="form-heading__accent"></div>
@@ -1399,7 +1398,7 @@ onMounted(() => void initializeForm());
             <div>
               <span>填答前置步驟</span>
               <h2>知情同意書</h2>
-              <p>固定顯示在基本資料與正式問卷之前，不會參與區塊排序或題目打散。</p>
+              <p>填答者會先在這一頁閱讀同意書並輸入信箱，再開始填答。</p>
             </div>
             <button type="button" @click="showConsentEditor = !showConsentEditor">
               {{ showConsentEditor ? '收合' : '編輯內容' }}
@@ -1441,21 +1440,25 @@ onMounted(() => void initializeForm());
             </label>
             <div class="consent-options consent-field--wide">
               <label>
-                <input v-model="consent.requires_guardian" type="checkbox" @change="touch" />
-                <span><strong>包含未成年填答者</strong><small>未滿 18 歲時，必須另外取得法定代理人同意。</small></span>
-              </label>
-              <label>
                 <input v-model="consent.secondary_use_enabled" type="checkbox" @change="touch" />
                 <span><strong>詢問其他教學／研究使用授權</strong><small>此項會和參與問卷的必要同意分開，填答者可以不同意。</small></span>
               </label>
             </div>
+            <section class="system-email-field consent-field--wide">
+              <div>
+                <span>系統必填欄位</span>
+                <strong>填答者的電子郵件 <b>*</b></strong>
+                <small>每個電子郵件只能填寫此表單一次。</small>
+              </div>
+              <div class="system-email-field__preview">請輸入電子郵件</div>
+            </section>
           </div>
         </section>
 
         <section v-if="!respondentBlock" class="respondent-block-reminder">
           <div>
             <strong>尚未建立基本資料區段</strong>
-            <p>這個區段會顯示給填答者，電子郵件會放在其中，也可新增姓名、電話或身分別等題目。</p>
+            <p>這裡可以新增姓名、電話或身分別等基本資料題目。</p>
           </div>
           <button type="button" @click="addRespondentInfoBlock">＋ 新增基本資料區段</button>
         </section>
@@ -1476,15 +1479,6 @@ onMounted(() => void initializeForm());
             </div>
             <button v-if="!block.isRespondentInfo" type="button" :disabled="blocks.length <= 1" @click.stop="confirmRemoveBlock(block)">刪除區塊</button>
           </header>
-
-          <section v-if="block.isRespondentInfo" class="system-email-field">
-            <div>
-              <span>系統必填欄位</span>
-              <strong>電子郵件 <b>*</b></strong>
-              <small>用於防止同一人重複填寫，此欄位無法刪除。</small>
-            </div>
-            <div class="system-email-field__preview">填答者的電子郵件</div>
-          </section>
 
         <section
           v-for="(question, index) in questionsForBlock(block.id)"
@@ -1533,7 +1527,7 @@ onMounted(() => void initializeForm());
             <div class="question-title-wrap">
               <span class="question-number">{{ index + 1 }}.</span>
               <input v-model="question.title" class="question-title" aria-label="問題標題" @input="touch" />
-              <span v-if="question.required" class="required-mark">＊</span>
+              <span class="required-mark" aria-label="必填">＊</span>
             </div>
 
             <label class="type-select">
@@ -1595,18 +1589,12 @@ onMounted(() => void initializeForm());
     <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
   </svg>
 </button>
-            <span v-if="question.type !== 'description'" class="footer-divider"></span>
+            <span v-if="question.type === 'choice'" class="footer-divider"></span>
             <label v-if="question.type === 'choice'" class="required-toggle">
               多選
               <input v-model="question.isMultiple" type="checkbox" @change="touch" />
               <span></span>
             </label>
-            <label v-if="question.type !== 'description'" class="required-toggle">
-              必填
-              <input v-model="question.required" type="checkbox" @change="touch" />
-              <span></span>
-            </label>
-            
           </footer>
         </section>
 
@@ -1622,6 +1610,18 @@ onMounted(() => void initializeForm());
         <button v-if="!readOnly" class="add-block" type="button" @click="addBlock">＋ 新增成果區塊</button>
         <button v-if="!readOnly" class="mobile-add" type="button" @click="showQuestionTypeMenu = true">＋ 新增問題</button>
         </fieldset>
+        <section v-if="publishedLink" ref="shareSection" class="share-link" aria-label="分享已發布的表單">
+          <img v-if="qrCodeUrl && !qrLoadFailed" class="share-link__qr" :src="qrCodeUrl" width="128" height="128" alt="公開填答連結的 QR Code" @error="qrLoadFailed = true" />
+          <div class="share-link__details">
+            <strong>公開填答連結</strong>
+            <a class="share-link__url" :href="publishedLink" target="_blank" rel="noopener">{{ publishedLink }}</a>
+            <p v-if="qrLoadFailed" role="status">無法載入 QR Code，請重新整理後再試。</p>
+            <div class="share-link__actions">
+              <button type="button" @click="copyPublishedLink">複製連結</button>
+              <a v-if="qrCodeUrl && !qrLoadFailed" :href="qrCodeUrl" download="form-qr-code.png">下載 QR Code</a>
+            </div>
+          </div>
+        </section>
         <p class="canvas-footer">請勿透過表單提交密碼或其他機密資訊。</p>
       </div>
 
@@ -1820,11 +1820,14 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
 .validation-reminder strong { font-size: 14px; }
 .validation-reminder p { margin: 6px 0 10px; font-size: 14px; }
 .validation-reminder ul { display: grid; gap: 5px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
-.share-link { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 18px; border: 1px solid #d8c9e1; border-radius: 10px; background: #fdfaff; }
-.share-link div { display: grid; min-width: 0; gap: 4px; }
+.share-link { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 15px 18px; border: 1px solid #d8c9e1; border-radius: 10px; background: #fdfaff; scroll-margin-top: 120px; }
+.share-link__qr { flex: none; background: #fff; }
+.share-link__details { display: grid; flex: 1 1 200px; min-width: 0; gap: 8px; }
 .share-link strong { color: #55475f; font-size: 14px; }
-.share-link a { overflow: hidden; color: #765292; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.share-link button { flex: 0 0 auto; min-height: 34px; padding: 0 13px; border: 0; border-radius: 7px; background: #765292; color: #fff; font-size: 14px; font-weight: 650; }
+.share-link__url { overflow-wrap: anywhere; color: #765292; font-size: 14px; }
+.share-link__details p { margin: 0; color: #9a5160; font-size: 14px; }
+.share-link__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-link__actions button, .share-link__actions a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 13px; border: 0; border-radius: 7px; background: #765292; color: #fff; font-size: 14px; font-weight: 650; text-decoration: none; }
 .block-editor { display: grid; gap: 14px; padding: 14px; border: 1px solid #ddd3e3; border-radius: 15px; background: #f3edf7; transition: border-color 150ms ease, box-shadow 150ms ease; }
 .block-editor--active { border-color: #a488b7; box-shadow: 0 4px 18px rgba(75, 48, 91, .08); }
 .block-editor__header { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 16px 18px; }

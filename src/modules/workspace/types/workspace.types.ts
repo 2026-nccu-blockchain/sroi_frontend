@@ -1,4 +1,5 @@
 import type { ApiEnvelope } from "@/shared/api/http";
+import type { ProxyCurrency } from "@/modules/proxy-variables/api/financialProxy.api";
 
 export type ProjectStatus = "draft" | "published";
 
@@ -26,8 +27,11 @@ export interface ProjectCost {
   cost_id: string;
   stakeholder_id?: string | null;
   name: string;
-  // 單價，小計 = price × quantity
+  // 原幣單價
   price: number;
+  currency: ProxyCurrency;
+  exchange_rate_month: string | null;
+  exchange_rate: string | null;
   quantity: number;
   funding_source: string;
   position: number;
@@ -40,6 +44,8 @@ export interface ProjectCostPayload {
   cost_id?: string;
   name: string;
   price: number;
+  currency: ProxyCurrency;
+  exchange_rate_month: string | null;
   quantity: number;
   funding_source: string;
 }
@@ -56,7 +62,7 @@ export interface StakeholderDraft {
   pre_form_id: string | null;
   post_form_id: string | null;
   outcomes: Array<Pick<ProjectOutcome, "outcome_id" | "name">>;
-  costs: Array<ProjectCostPayload & { key: string }>;
+  costs: Array<ProjectCostPayload & { key: string; exchange_rate: string | null }>;
 }
 
 export interface ProjectCostsResponse {
