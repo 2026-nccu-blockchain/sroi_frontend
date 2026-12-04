@@ -7,7 +7,7 @@ import type { ReviewDecision } from "@/modules/admin/types/admin.types";
 import { getGroupProjects } from "@/modules/workspace/api/workspace.api";
 import GroupDetail from "@/modules/workspace/components/GroupDetail.vue";
 import ProjectList from "@/modules/workspace/components/ProjectList.vue";
-import { useProjectPhaseTab } from "@/modules/workspace/composables/useProjectPhaseTab";
+import { useProjectFilters } from "@/modules/workspace/composables/useProjectFilters";
 import { GROUP_BUCKET_LABELS, STATUS_TO_BUCKET, toProjectErrorMessage } from "@/modules/workspace/constants";
 import type { GroupInfo, WorkspaceProject } from "@/modules/workspace/types/workspace.types";
 
@@ -24,7 +24,7 @@ const backTo = computed(() => ({ name: "admin-groups", query: { tab: bucket.valu
 const projects = ref<WorkspaceProject[]>([]);
 const projectsLoading = ref(false);
 const projectsError = ref("");
-const phaseTab = useProjectPhaseTab();
+const filters = useProjectFilters();
 
 const loadProjects = async (): Promise<void> => {
   projectsLoading.value = true;
@@ -187,7 +187,7 @@ const handleSubmit = async (): Promise<void> => {
 
         <ProjectList
           v-if="group.status === 'verified'"
-          v-model:tab="phaseTab"
+          v-model:filters="filters"
           :projects="projects"
           :loading="projectsLoading"
           :error="projectsError"

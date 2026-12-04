@@ -15,8 +15,7 @@ import {
 } from "@/modules/workspace/api/workspace.api";
 import ConfirmDialog from "@/modules/workspace/components/ConfirmDialog.vue";
 import ExchangeMonthPicker from "@/modules/workspace/components/ExchangeMonthPicker.vue";
-import { isProjectPhaseTab } from "@/modules/workspace/composables/useProjectPhaseTab";
-import { projectReturnQuery } from "@/modules/workspace/composables/useProjectPhaseTab";
+import { projectReturnQuery } from "@/modules/workspace/composables/useProjectFilters";
 import { isProjectClosed, toProjectErrorMessage } from "@/modules/workspace/constants";
 import { useProjectStore } from "@/modules/workspace/store/project.store";
 import type {

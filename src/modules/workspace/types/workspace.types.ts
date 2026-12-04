@@ -93,6 +93,18 @@ export interface LinkedProjectForm {
 export type ProjectPhase = "not_started" | "in_progress" | "pending_close" | "closed" | "reviewing" | "published";
 export type ProjectPhaseTab = ProjectPhase | "all";
 
+// 專案列表的搜尋條件；空字串、空陣列代表不限
+export interface ProjectFilters {
+  name: string;
+  organization: string;
+  // 只有管理員所有專案有擁有者欄位
+  owner: string;
+  // "YYYY-MM"（台灣時間）
+  monthFrom: string;
+  monthTo: string;
+  phases: ProjectPhase[];
+}
+
 export interface WorkspaceProject {
   project_id: string;
   // 個人專案只有 owner_id，群組專案只有 group_id
@@ -147,8 +159,6 @@ export type ProjectListItem = Pick<
   | "group_title"
 > & {
   forms?: WorkspaceProject["forms"];
-  // 管理員列表不帶 forms，改帶這個
-  has_published_form?: boolean;
 };
 
 export interface ProjectPayload {
@@ -242,6 +252,8 @@ export interface Group {
   reason?: string;
   // 只有管理員的所有群組會帶
   creator?: GroupUser | null;
+  // 只有群組列表會帶：所有組長，依加入時間由早到晚
+  leaders?: GroupUser[];
 }
 
 export interface GroupBuckets {

@@ -1,13 +1,20 @@
 import type { AccountType, EnrollmentInfo } from "@/modules/auth/types/auth.types";
 import type { ApiEnvelope } from "@/shared/api/http";
-import type { Group, GroupInfo, ProjectListItem, ProjectPhaseTab } from "@/modules/workspace/types/workspace.types";
+import type {
+  Group,
+  GroupInfo,
+  ProjectFilters,
+  ProjectListItem,
+  ProjectPhaseTab
+} from "@/modules/workspace/types/workspace.types";
+import type { OrganizationOption } from "@/shared/utils/organization";
 
 export type UserRole = "admin" | "db_editor" | "normal";
 export type ManagedRole = "admin" | "db_editor";
 export type RoleAction = "add" | "remove";
 
-// 在學驗證、邀請中不是角色，但在所有使用者頁面中也是分頁
-export type UserTab = UserRole | "enrollment" | "invitations";
+// 邀請中不是角色，但在所有使用者頁面中也是分頁
+export type UserTab = UserRole | "invitations";
 export type UserListTab = Exclude<UserTab, "invitations">;
 
 export type ReviewDecision = "approve" | "reject";
@@ -23,16 +30,33 @@ export interface AdminUser {
   organization?: string | null;
 }
 
-// 不是學生的帳號沒有學號，後端不帶或回傳 null
-export type RawAdminUser = Omit<AdminUser, "campus_id"> & { campus_id?: string };
+export type AdminUserStatus = "active" | "suspended";
+// 停權原因：suspended 管理員停權；enrollment_expired 在學驗證逾期；external_expired 使用期限到期
+export type SuspendReason = "suspended" | "enrollment_expired" | "external_expired";
+
+// 所有使用者列表的一列（搜尋視窗仍用 AdminUser）
+export interface AdminUserRow extends Omit<AdminUser, "campus_id"> {
+  // 舊的教職員帳號沒有編號
+  campus_id: string | null;
+  email: string;
+  status: AdminUserStatus;
+  suspend_reason?: SuspendReason | null;
+  account_type: AccountType;
+  // 校外帳號的使用期限
+  valid_until?: string | null;
+}
 
 export type UserListField =
   | "admin"
   | "db_editor"
-  | "normal_user"
-  | "enrollment_pending_user";
+  | "normal_user";
 
-export interface AllUserResponse extends ApiEnvelope, Record<UserListField, RawAdminUser[]> {}
+export interface AllUserResponse extends ApiEnvelope, Record<UserListField, AdminUserRow[]> {}
+
+// 在學驗證：等待審核的使用者，submitted_at 是上傳時間
+export interface PendingEnrollmentsResponse extends ApiEnvelope {
+  users: (AdminUserRow & { submitted_at: string })[];
+}
 
 export interface SearchUserResponse extends ApiEnvelope {
   users: AdminUser[];
@@ -89,10 +113,8 @@ export interface OneGroupResponse extends ApiEnvelope, GroupInfo {}
 // 所有專案的第一層分頁
 export type AdminProjectScope = "all" | "personal" | "group";
 
-export interface AdminProjectQuery {
+export interface AdminProjectQuery extends ProjectFilters {
   scope: AdminProjectScope;
-  phase: ProjectPhaseTab;
-  q: string;
   page: number;
   page_size: number;
 }
@@ -106,4 +128,6 @@ export interface AdminProjectPage {
   scope_counts: Record<AdminProjectScope, number>;
   // 目前 scope 底下各狀態的數量
   phase_counts: Record<ProjectPhaseTab, number>;
+  // 所屬單位下拉選單，專案數多的排前面
+  organizations: OrganizationOption[];
 }

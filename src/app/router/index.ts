@@ -27,6 +27,7 @@ import AdminGroupDetailPage from "@/modules/admin/pages/AdminGroupDetailPage.vue
 import AdminGroupsPage from "@/modules/admin/pages/AdminGroupsPage.vue";
 import AdminProjectsPage from "@/modules/admin/pages/AdminProjectsPage.vue";
 import AdminUserDetailPage from "@/modules/admin/pages/AdminUserDetailPage.vue";
+import AdminEnrollmentsPage from "@/modules/admin/pages/AdminEnrollmentsPage.vue";
 import AdminUsersPage from "@/modules/admin/pages/AdminUsersPage.vue";
 import { ADMIN_ROLES, WORKSPACE_ROLES } from "@/modules/auth/constants";
 
@@ -189,6 +190,12 @@ const routes: RouteRecordRaw[] = [
         path: "admin/users/:userId",
         name: "admin-user-detail",
         component: AdminUserDetailPage,
+        meta: { roles: ADMIN_ROLES }
+      },
+      {
+        path: "admin/enrollments",
+        name: "admin-enrollments",
+        component: AdminEnrollmentsPage,
         meta: { roles: ADMIN_ROLES }
       },
       {

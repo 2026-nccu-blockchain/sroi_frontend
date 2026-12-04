@@ -9,6 +9,7 @@ import {
   getOneUser,
   rejectEnrollment
 } from "@/modules/admin/api/admin.api";
+import { usePendingEnrollmentCount } from "@/modules/admin/composables/usePendingEnrollmentCount";
 import { toAdminErrorMessage } from "@/modules/admin/constants";
 import type { AdminUserDetail } from "@/modules/admin/types/admin.types";
 import type { EnrollmentState } from "@/modules/auth/types/auth.types";
@@ -71,10 +72,11 @@ const handleExtend = async (): Promise<void> => {
   await reloadAfterReview();
 };
 
-const backTo = computed(() => ({
-  name: "admin-users",
-  query: { tab: review.value ? "enrollment" : (user.value?.role ?? "admin") }
-}));
+// 從在學驗證頁點進來（?from=enrollments）就回在學驗證，否則回所有使用者的角色分頁
+const fromEnrollments = route.query.from === "enrollments";
+const backTo = computed(() =>
+  fromEnrollments ? { name: "admin-enrollments" } : { name: "admin-users", query: { tab: user.value?.role ?? "normal" } }
+);
 
 const loadUser = async (): Promise<void> => {
   user.value = await getOneUser(userId);
@@ -124,7 +126,11 @@ const reason = ref("");
 const deciding = ref(false);
 const result = ref("");
 
+const { refresh: refreshPendingEnrollments } = usePendingEnrollmentCount();
+
 const reloadAfterReview = async (): Promise<void> => {
+  // 通過、退回、延長之後，側邊欄的待審人數也要更新
+  void refreshPendingEnrollments();
   try {
     await loadUser();
   } catch (err) {
@@ -172,7 +178,7 @@ const handleReject = async (): Promise<void> => {
 
 <template>
   <section class="user-detail">
-    <RouterLink class="user-detail__back" :to="backTo">← 所有使用者</RouterLink>
+    <RouterLink class="user-detail__back" :to="backTo">← {{ fromEnrollments ? "在學驗證" : "所有使用者" }}</RouterLink>
 
     <p v-if="loading">載入中...</p>
     <p v-else-if="pageError" class="user-detail__error">{{ pageError }}</p>

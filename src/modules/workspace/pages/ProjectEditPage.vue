@@ -16,7 +16,7 @@ import InterviewUploadDialog from "@/modules/workspace/components/InterviewUploa
 import ProjectPhaseBadge from "@/modules/workspace/components/ProjectPhaseBadge.vue";
 import ProjectReviewDialog from "@/modules/workspace/components/ProjectReviewDialog.vue";
 import StakeholderDialog from "@/modules/workspace/components/StakeholderDialog.vue";
-import { projectReturnQuery } from "@/modules/workspace/composables/useProjectPhaseTab";
+import { projectReturnQuery } from "@/modules/workspace/composables/useProjectFilters";
 import { useVerifiedGroups } from "@/modules/workspace/composables/useVerifiedGroups";
 import { getProjectPhase, toProjectErrorMessage } from "@/modules/workspace/constants";
 import { useProjectStore } from "@/modules/workspace/store/project.store";

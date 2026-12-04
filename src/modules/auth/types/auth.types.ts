@@ -34,6 +34,8 @@ export interface RegisterPayload {
   register_token: string;
   password: string;
   name: string;
+  // 學號（9 碼）或教職員編號（6 碼）
+  campus_id: string;
 }
 
 // 忘記密碼：寄驗證碼與驗證碼驗證的 payload 和註冊相同；驗證通過拿到 reset_token

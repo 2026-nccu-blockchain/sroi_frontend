@@ -3,7 +3,6 @@ import type {
   GroupReviewStatus,
   GroupRole,
   ProjectPhase,
-  ProjectPhaseTab,
   WorkspaceProject
 } from "@/modules/workspace/types/workspace.types";
 import { ApiError, toErrorMessage } from "@/shared/api/error-handler";
@@ -55,18 +54,6 @@ export const toProjectErrorMessage = (err: unknown, fallback: string): string =>
 };
 
 export const PROJECT_PHASES: ProjectPhase[] = ["not_started", "in_progress", "pending_close", "closed", "reviewing", "published"];
-export const PROJECT_PHASE_TABS: ProjectPhaseTab[] = ["all", ...PROJECT_PHASES];
-
-export const PROJECT_PHASE_TAB_LABELS: Record<ProjectPhaseTab, string> = {
-  all: "所有專案",
-  not_started: "未開始",
-  in_progress: "進行中",
-  pending_close: "待結案",
-  closed: "已結案",
-  reviewing: "審核中",
-  published: "已發布"
-};
-
 export const PROJECT_PHASE_LABELS: Record<ProjectPhase, string> = {
   not_started: "未開始",
   in_progress: "進行中",

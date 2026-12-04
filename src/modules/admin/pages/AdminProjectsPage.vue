@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 
 import { getAllProjects } from "@/modules/admin/api/admin.api";
@@ -11,60 +11,29 @@ import {
 } from "@/modules/admin/constants";
 import type { AdminProjectPage, AdminProjectScope } from "@/modules/admin/types/admin.types";
 import ProjectList from "@/modules/workspace/components/ProjectList.vue";
-import { isProjectPhaseTab } from "@/modules/workspace/composables/useProjectPhaseTab";
-import type { ProjectPhaseTab } from "@/modules/workspace/types/workspace.types";
+import { useProjectFilters } from "@/modules/workspace/composables/useProjectFilters";
 
 const PAGE_SIZE = 20;
-const SEARCH_DELAY = 300;
 
 const route = useRoute();
 const router = useRouter();
 
 // 所有條件都放在網址：重新整理、從專案頁返回都會回到同一個畫面
+const filters = useProjectFilters();
 const scope = computed<AdminProjectScope>(() => (isAdminProjectScope(route.query.scope) ? route.query.scope : "all"));
-const phase = computed<ProjectPhaseTab>(() => (isProjectPhaseTab(route.query.phase) ? route.query.phase : "all"));
-const q = computed(() => (typeof route.query.q === "string" ? route.query.q : ""));
 const page = computed(() => {
   const value = Number(route.query.page);
   return Number.isInteger(value) && value > 1 ? value : 1;
 });
 
-interface QueryPatch {
-  scope?: AdminProjectScope;
-  phase?: ProjectPhaseTab;
-  q?: string;
-  page?: number;
-}
-
-// 更新網址參數，預設值就拿掉；除了翻頁以外，條件一變就回到第 1 頁
-const updateQuery = (patch: QueryPatch): void => {
+// 切換個人／群組或翻頁；切換個人／群組時回到第 1 頁，預設值就從網址拿掉
+const updateQuery = (patch: { scope?: AdminProjectScope; page?: number }): void => {
   const next: LocationQueryRaw = { ...route.query, ...patch };
   if (!("page" in patch)) delete next.page;
-  for (const key of ["scope", "phase", "q", "page"] as const) {
-    const value = next[key];
-    if (value === "all" || value === "" || value === 1) delete next[key];
-  }
+  if (next.scope === "all") delete next.scope;
+  if (next.page === 1) delete next.page;
   void router.replace({ query: next });
 };
-
-const phaseModel = computed({
-  get: () => phase.value,
-  set: (value: ProjectPhaseTab) => updateQuery({ phase: value })
-});
-
-// 輸入框即時更新，網址（也就是查詢）等使用者停手再更新
-const searchInput = ref(q.value);
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
-watch(searchInput, (value) => {
-  clearTimeout(searchTimer);
-  if (value.trim() === q.value) return;
-  searchTimer = setTimeout(() => updateQuery({ q: value.trim() }), SEARCH_DELAY);
-});
-// 從外部改到網址（例如瀏覽器上一頁）時同步回輸入框
-watch(q, (value) => {
-  if (value !== searchInput.value.trim()) searchInput.value = value;
-});
-onBeforeUnmount(() => clearTimeout(searchTimer));
 
 const result = ref<AdminProjectPage | null>(null);
 const loading = ref(false);
@@ -72,15 +41,14 @@ const error = ref("");
 let requestSeq = 0;
 
 const load = async (): Promise<void> => {
-  // 連續切換分頁或打字時，只採用最後一次請求的結果
+  // 連續切換或翻頁時，只採用最後一次請求的結果
   const seq = ++requestSeq;
   loading.value = true;
   error.value = "";
   try {
     const data = await getAllProjects({
+      ...filters.value,
       scope: scope.value,
-      phase: phase.value,
-      q: q.value,
       page: page.value,
       page_size: PAGE_SIZE
     });
@@ -99,31 +67,30 @@ const load = async (): Promise<void> => {
   }
 };
 
-watch([scope, phase, q, page], () => void load(), { immediate: true });
+watch([scope, page, filters], () => void load(), { immediate: true });
 
 const totalPages = computed(() => Math.max(1, Math.ceil((result.value?.total ?? 0) / PAGE_SIZE)));
 
-// 進入專案時帶著目前條件，返回時才回得來（phase 由 ProjectList 自己帶）
+// 進入專案時帶著個人／群組分頁和頁碼（搜尋條件由 ProjectList 自己帶）
 const linkQuery = computed(() => ({
   from: "admin",
   ...(scope.value === "all" ? {} : { scope: scope.value }),
-  ...(q.value ? { q: q.value } : {}),
   ...(page.value > 1 ? { page: String(page.value) } : {})
 }));
 </script>
 
 <template>
   <ProjectList
-    v-model:tab="phaseModel"
-    v-model:search="searchInput"
+    v-model:filters="filters"
     :class="{ 'is-refreshing': loading && result }"
     :projects="result?.items ?? []"
-    :counts="result?.phase_counts"
     :loading="loading && !result"
     :error="error"
     eyebrow="管理"
     title="所有專案"
     show-owner
+    server-side
+    :organization-options="result?.organizations ?? []"
     :link-query="linkQuery"
     :can-delete="() => false"
     empty-text="目前沒有專案。"

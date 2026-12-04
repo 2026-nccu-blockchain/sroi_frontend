@@ -1,11 +1,22 @@
 <script setup lang="ts" generic="T extends ProjectListItem">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import ProjectPhaseBadge from "@/modules/workspace/components/ProjectPhaseBadge.vue";
-import { getProjectPhase, PROJECT_PHASE_TAB_LABELS, PROJECT_PHASE_TABS } from "@/modules/workspace/constants";
-import type { ProjectListItem, ProjectPhaseTab } from "@/modules/workspace/types/workspace.types";
+import ProjectPhaseSelect from "@/modules/workspace/components/ProjectPhaseSelect.vue";
+import {
+  emptyProjectFilters,
+  filtersToQuery,
+  hasProjectFilters,
+  matchesProjectFilters
+} from "@/modules/workspace/composables/useProjectFilters";
+import { getProjectPhase } from "@/modules/workspace/constants";
+import type { ProjectFilters, ProjectListItem } from "@/modules/workspace/types/workspace.types";
+import DateInput from "@/shared/components/DateInput.vue";
+import OrganizationCombobox from "@/shared/components/OrganizationCombobox.vue";
 import { formatProjectPeriod } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
+import { rankOrganizations, type OrganizationOption } from "@/shared/utils/organization";
 
 // 我的專案、群組專案、管理員所有專案共用；權限由父層判斷後傳進來
 const props = withDefaults(
@@ -24,12 +35,14 @@ const props = withDefaults(
     canDelete?: (project: T) => boolean;
     // 完全沒有專案時的提示
     emptyText?: string;
-    // 顯示「擁有者」欄（個人・建立者／群組・群組名），管理員所有專案用
+    // 顯示「擁有者」欄與擁有者搜尋（個人・建立者／群組・群組名），管理員所有專案用
     showOwner?: boolean;
     // 進入專案時額外帶的網址參數，例如 { from: "admin" }
     linkQuery?: Record<string, string>;
-    // 有傳就是伺服器模式：分頁數量用這份、不在前端篩選，搜尋字由父層（v-model:search）拿去查
-    counts?: Record<ProjectPhaseTab, number>;
+    // 伺服器模式：父層傳進來的已經是篩選、分頁後的結果，搜尋條件由父層（v-model:filters）拿去查
+    serverSide?: boolean;
+    // 伺服器模式下由父層提供所屬單位選項；不給就從 projects 算
+    organizationOptions?: OrganizationOption[];
   }>(),
   {
     title: "我的專案",
@@ -40,7 +53,8 @@ const props = withDefaults(
     emptyText: "找不到符合的專案。",
     showOwner: false,
     linkQuery: () => ({}),
-    counts: undefined
+    serverSide: false,
+    organizationOptions: undefined
   }
 );
 
@@ -48,66 +62,50 @@ defineEmits<{
   delete: [project: T];
 }>();
 
-// 父層可以用 v-model:tab 綁到網址，不綁就只存在元件內
-const activeTab = defineModel<ProjectPhaseTab>("tab", { default: "all" });
-// 父層可以用 v-model:search 接走（伺服器搜尋），不接就只存在元件內
-const search = defineModel<string>("search", { default: "" });
-const serverSide = computed(() => Boolean(props.counts));
+// 套用中的搜尋條件；父層用 v-model:filters 綁到網址
+const filters = defineModel<ProjectFilters>("filters", { default: emptyProjectFilters });
 
-// 每個專案的狀態只算一次，列表、分頁數量、篩選共用
+// 搜尋列輸入中的條件，按下搜尋才套用
+const cloneFilters = (value: ProjectFilters): ProjectFilters => ({ ...value, phases: [...value.phases] });
+const draft = ref(cloneFilters(filters.value));
+// 網址變動（例如瀏覽器上一頁）時同步回搜尋列
+watch(filters, (value) => {
+  draft.value = cloneFilters(value);
+});
+const handleSearch = (): void => {
+  filters.value = cloneFilters(draft.value);
+};
+
+const organizationOptions = computed(
+  () => props.organizationOptions ?? rankOrganizations(props.projects.map((project) => project.organization))
+);
+
+// 每個專案的狀態只算一次，列表、篩選共用
 const rows = computed(() => {
   const now = new Date();
   return props.projects.map((project) => ({ project, phase: getProjectPhase(project, now) }));
 });
 
-const tabCounts = computed(() => {
-  if (props.counts) return props.counts;
-  const counts: Record<ProjectPhaseTab, number> = {
-    all: rows.value.length,
-    not_started: 0,
-    in_progress: 0,
-    pending_close: 0,
-    closed: 0,
-    reviewing: 0,
-    published: 0
-  };
-  for (const { phase } of rows.value) counts[phase] += 1;
-  return counts;
-});
+const filteredRows = computed(() =>
+  props.serverSide
+    ? rows.value
+    : rows.value.filter(({ project, phase }) => matchesProjectFilters(project, phase, filters.value))
+);
 
-const filteredRows = computed(() => {
-  // 伺服器模式下父層傳進來的已經是篩選、分頁後的結果
-  if (serverSide.value) return rows.value;
-  const keyword = search.value.trim().toLowerCase();
-  const matches = (value?: string | null): boolean => Boolean(value?.toLowerCase().includes(keyword));
-  return rows.value.filter(
-    ({ project, phase }) =>
-      (activeTab.value === "all" || phase === activeTab.value) &&
-      (!keyword ||
-        matches(project.name) ||
-        matches(project.organization) ||
-        (props.showOwner && (matches(project.creator_name) || matches(project.group_title))))
-  );
-});
+const hasFilters = computed(() => hasProjectFilters(filters.value));
 
 const ownerLabel = (project: T): string =>
   project.group_id ? `群組・${project.group_title ?? "（群組已刪除）"}` : `個人・${project.creator_name ?? "—"}`;
 
-// 進入專案時帶著目前分頁，返回時才回得來
+// 群組專案的草稿只有建立者看得到，標示出來；其他情況不顯示
+const isGroupDraft = (project: T): boolean => Boolean(project.group_id && project.is_draft);
+
+// 進入專案時帶著目前的搜尋條件，返回時才回得來
 const projectLink = (project: T): RouteLocationRaw => ({
   name: "project-edit",
   params: { projectId: project.project_id },
-  query: { ...props.linkQuery, ...(activeTab.value === "all" ? {} : { phase: activeTab.value }) }
+  query: { ...props.linkQuery, ...filtersToQuery(filters.value) }
 });
-
-const statusLabel = (project: T): string => {
-  // 群組專案顯示草稿／公開；個人專案沒有草稿模式，維持原本的顯示
-  if (project.group_id && project.is_draft !== undefined) {
-    return project.is_draft ? "草稿・僅自己可見" : "公開";
-  }
-  const hasPublishedForm = project.has_published_form ?? project.forms?.some((form) => form.status === "published");
-  return hasPublishedForm || project.status === "published" ? "已發布" : "草稿";
-};
 </script>
 
 <template>
@@ -122,33 +120,43 @@ const statusLabel = (project: T): string => {
       </RouterLink>
     </div>
 
-    <!-- 放在狀態分頁上面的額外分頁，例如管理員的個人／群組 -->
+    <!-- 放在搜尋列上面的額外分頁，例如管理員的個人／群組 -->
     <slot name="before-tabs" />
 
-    <div class="tab-bar" role="tablist">
-      <button
-        v-for="key in PROJECT_PHASE_TABS"
-        :key="key"
-        type="button"
-        class="tab-bar__item"
-        :class="{ 'tab-bar__item--active': activeTab === key }"
-        role="tab"
-        :aria-selected="activeTab === key"
-        @click="activeTab = key"
-      >
-        {{ PROJECT_PHASE_TAB_LABELS[key] }}
-        <span class="tab-bar__count">{{ tabCounts[key] }}</span>
-      </button>
-    </div>
-
-    <div class="search-bar">
+    <form
+      class="search-bar"
+      :class="{ 'search-bar--with-owner': showOwner }"
+      role="search"
+      :aria-label="`搜尋${title}`"
+      @submit.prevent="handleSearch"
+    >
+      <input v-model="draft.name" class="search-bar__input" type="text" placeholder="專案名稱" aria-label="專案名稱" />
+      <OrganizationCombobox v-model="draft.organization" :options="organizationOptions" placeholder="所屬單位" />
       <input
-        v-model="search"
-        type="search"
-        :placeholder="showOwner ? '搜尋專案名稱、單位、建立者或群組...' : '搜尋專案名稱或單位...'"
-        :aria-label="`搜尋${title}`"
+        v-if="showOwner"
+        v-model="draft.owner"
+        class="search-bar__input"
+        type="text"
+        placeholder="擁有者（姓名或群組）"
+        aria-label="擁有者"
       />
-    </div>
+      <div
+        class="search-bar__dates"
+        title="只填起始：開始月份在這個月之後；只填結束：結束月份在這個月之前；兩個都填：期間有重疊就算"
+      >
+        <DateInput v-model="draft.monthFrom" type="month" class="search-bar__date" placeholder="起始年月" />
+        <span aria-hidden="true">～</span>
+        <DateInput
+          v-model="draft.monthTo"
+          type="month"
+          class="search-bar__date"
+          :min="draft.monthFrom || undefined"
+          placeholder="結束年月"
+        />
+      </div>
+      <ProjectPhaseSelect v-model="draft.phases" />
+      <button class="search-bar__submit" type="submit">搜尋</button>
+    </form>
 
     <p v-if="error" class="state-message state-message--error">{{ error }}</p>
     <p v-if="loading" class="state-message">專案載入中…</p>
@@ -165,15 +173,17 @@ const statusLabel = (project: T): string => {
 
       <article v-for="{ project, phase } in filteredRows" :key="project.project_id" class="project-row">
         <div class="project-name-cell">
-          <RouterLink class="project-row__title" :to="projectLink(project)">
-            {{ project.name }}
+          <RouterLink class="project-row__title" :to="projectLink(project)" :title="fullTextTitle(project.name)">
+            {{ truncateText(project.name) }}
           </RouterLink>
-          <small class="project-row__status">{{ statusLabel(project) }}</small>
+          <small v-if="isGroupDraft(project)" class="project-row__status">草稿・僅自己可見</small>
         </div>
-        <span data-label="所屬單位">{{ project.organization }}</span>
+        <span data-label="所屬單位" :title="fullTextTitle(project.organization)">{{ truncateText(project.organization) }}</span>
         <span v-if="showOwner" data-label="擁有者" class="project-row__owner">
-          {{ ownerLabel(project) }}
-          <small v-if="project.group_id && project.creator_name">建立者：{{ project.creator_name }}</small>
+          <span :title="fullTextTitle(ownerLabel(project))">{{ truncateText(ownerLabel(project)) }}</span>
+          <small v-if="project.group_id && project.creator_name" :title="fullTextTitle(project.creator_name)">
+            建立者：{{ truncateText(project.creator_name) }}
+          </small>
         </span>
         <span data-label="專案期間">{{ formatProjectPeriod(project.begin, project.end) }}</span>
         <span data-label="專案狀態">
@@ -185,7 +195,7 @@ const statusLabel = (project: T): string => {
       </article>
 
       <p v-if="filteredRows.length === 0" class="project-list__empty">
-        {{ tabCounts.all === 0 && !search.trim() ? emptyText : "找不到符合的專案。" }}
+        {{ projects.length === 0 && !hasFilters ? emptyText : "找不到符合的專案。" }}
       </p>
     </div>
 
@@ -250,46 +260,64 @@ const statusLabel = (project: T): string => {
   color: #000;
 }
 
-.tab-bar {
-  display: flex;
-  flex-wrap: wrap;
+/* 名稱、單位、狀態可以縮到 90px，年月固定寬度，群組頁較窄的主欄也能排成一列 */
+.search-bar {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) auto minmax(90px, 1fr) auto;
   gap: 8px;
 }
 
-.tab-bar__item {
+.search-bar--with-owner {
+  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) minmax(90px, 1fr) auto minmax(90px, 1fr) auto;
+}
+
+/* .search-bar__date 是 DateInput 的外層，框線畫在外層，裡面的輸入框本身無框 */
+.search-bar__input,
+.search-bar__date {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 38px;
   border: 1px solid #000;
-  padding: 8px 16px;
-  background: transparent;
+  padding: 0 10px;
+  background: #fff;
   color: #000;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.search-bar__input:focus,
+.search-bar__date:focus-within {
+  box-shadow: inset 0 0 0 1px #000;
+}
+
+.search-bar__dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.search-bar__date {
+  flex: none;
+  width: 116px;
+}
+
+.search-bar__submit {
+  min-height: 38px;
+  border: 1px solid #000;
+  padding: 0 20px;
+  background: #000;
+  color: #fff;
   font: inherit;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.tab-bar__item--active {
-  background: #000;
-  color: #fff;
-}
-
-.tab-bar__count {
-  margin-left: 6px;
-  font-size: 14px;
-  opacity: 0.7;
-}
-
-.search-bar {
-  border-bottom: 1px solid #000;
-  padding-bottom: 10px;
-}
-
-.search-bar input {
-  width: 100%;
-  border: 0;
-  padding: 8px 0;
-  font: inherit;
-  font-size: 15px;
-  outline: none;
+.search-bar__submit:hover {
+  background: #fff;
+  color: #000;
 }
 
 .project-list {
@@ -333,9 +361,11 @@ const statusLabel = (project: T): string => {
 }
 
 .project-row {
-  min-height: 82px;
+  /* 固定高度、不換行，每一列高度一樣；窄版疊成多行時改回 auto */
+  height: 82px;
   border-bottom: 1px solid #000;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .project-row__title {
@@ -388,12 +418,46 @@ const statusLabel = (project: T): string => {
   color: #555;
 }
 
+/* 太窄排不下一列時改成兩欄，年月和搜尋按鈕各佔一整列 */
+@container (max-width: 760px) {
+  .search-bar--with-owner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-bar--with-owner .search-bar__dates,
+  .search-bar--with-owner .search-bar__submit {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar--with-owner .search-bar__date {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@container (max-width: 640px) {
+  .search-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-bar__dates,
+  .search-bar__submit {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar__date {
+    flex: 1;
+    width: auto;
+  }
+}
+
 @container (max-width: 800px) {
   .project-list__header {
     display: none;
   }
 
   .project-row {
+    height: auto;
     grid-template-columns: 1fr auto;
     gap: 12px 20px;
     padding: 22px 0;
