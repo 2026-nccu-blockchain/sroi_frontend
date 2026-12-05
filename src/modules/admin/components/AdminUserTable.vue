@@ -65,7 +65,7 @@ const filteredUsers = computed(() => {
   <div class="user-table">
     <form class="search-bar" role="search" @submit.prevent="handleSearch">
       <input v-model="draft.name" type="text" placeholder="姓名" aria-label="姓名" />
-      <input v-model="draft.id" type="text" placeholder="編號" aria-label="編號" />
+      <input v-model="draft.id" type="text" placeholder="人員編號" aria-label="人員編號" />
       <!-- 點開列出前五大單位，打字從全部單位找，也可以輸入清單外的單位 -->
       <OrganizationCombobox v-model="draft.organization" :options="organizationOptions" placeholder="所屬單位" />
       <select v-model="draft.status" aria-label="狀態">
@@ -80,7 +80,7 @@ const filteredUsers = computed(() => {
         <thead>
           <tr>
             <th>姓名</th>
-            <th>編號</th>
+            <th>人員編號</th>
             <th>所屬單位</th>
             <th>Email</th>
             <th>狀態</th>

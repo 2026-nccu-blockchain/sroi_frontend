@@ -202,7 +202,7 @@ const handleReject = async (): Promise<void> => {
         </div>
         <template v-if="enrollment">
           <div class="info__row">
-            <dt>學號</dt>
+            <dt>人員編號</dt>
             <dd>{{ enrollment.campus_id }}</dd>
           </div>
           <div class="info__row">

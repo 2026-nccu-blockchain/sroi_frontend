@@ -55,7 +55,7 @@ onMounted(async () => {
           <thead>
             <tr>
               <th>姓名</th>
-              <th>學號</th>
+              <th>人員編號</th>
               <th>Email</th>
               <th>上傳時間</th>
               <th class="admin-enrollments__action">操作</th>
