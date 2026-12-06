@@ -96,6 +96,18 @@ export interface ExternalInvitePayload {
   valid_years: number;
 }
 
+// 停權、刪除前確認：使用者擔任組長的群組；leader_count 只算未停權的組長
+export interface LeaderGroup {
+  group_id: string;
+  title: string;
+  leader_count: number;
+  is_only_leader: boolean;
+}
+
+export interface UserLeaderGroupsResponse extends ApiEnvelope {
+  leader_groups: LeaderGroup[];
+}
+
 export interface ExtendExternalResponse extends ApiEnvelope {
   valid_until: string;
 }

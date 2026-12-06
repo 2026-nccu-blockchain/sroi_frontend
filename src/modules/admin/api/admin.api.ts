@@ -10,6 +10,7 @@ import type {
   ManagedRole,
   OneGroupResponse,
   OneUserResponse,
+  UserLeaderGroupsResponse,
   PendingEnrollmentsResponse,
   RoleAction,
   SearchUserResponse
@@ -30,6 +31,10 @@ export const updateUserRole = (role: ManagedRole, action: RoleAction, userId: st
   httpClient.post<ApiEnvelope>(`/admin/${ROLE_ENDPOINTS[role][action]}/${encodeURIComponent(userId)}`);
 
 // 停權：只能停權一般使用者；停權後不能登入，也不能用相同的學號（email 前綴）重新註冊
+// 停權、刪除前確認使用者是哪些群組的組長；是唯一組長的群組要先調整，後端才允許停權或刪除
+export const getUserLeaderGroups = (userId: string): Promise<UserLeaderGroupsResponse> =>
+  httpClient.get<UserLeaderGroupsResponse>(`/admin/user_leader_groups/${encodeURIComponent(userId)}`);
+
 export const suspendUser = (userId: string): Promise<ApiEnvelope> =>
   httpClient.post<ApiEnvelope>(`/admin/suspend_user/${encodeURIComponent(userId)}`);
 
