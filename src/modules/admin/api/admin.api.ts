@@ -77,8 +77,10 @@ export const getAllProjects = (query: AdminProjectQuery): Promise<AdminProjectPa
     ["name", query.name],
     ["organization", query.organization],
     ["owner", query.owner],
-    ["month_from", query.monthFrom],
-    ["month_to", query.monthTo]
+    ["begin_from", query.beginFrom],
+    ["end_to", query.endTo],
+    ["active_from", query.activeFrom],
+    ["active_to", query.activeTo]
   ];
   for (const [key, value] of optional) if (value.trim()) params.set(key, value.trim());
   // 狀態複選：?phase=a&phase=b

@@ -12,7 +12,8 @@ import {
 } from "@/modules/workspace/composables/useProjectFilters";
 import { getProjectPhase } from "@/modules/workspace/constants";
 import type { ProjectFilters, ProjectListItem } from "@/modules/workspace/types/workspace.types";
-import DateInput from "@/shared/components/DateInput.vue";
+import DateConditionFilter from "@/shared/components/DateConditionFilter.vue";
+import { pickDateFilters, type DateFilters } from "@/shared/utils/dateFilter";
 import OrganizationCombobox from "@/shared/components/OrganizationCombobox.vue";
 import { formatProjectPeriod } from "@/shared/utils/date";
 import { fullTextTitle, truncateText } from "@/shared/utils/format";
@@ -72,6 +73,14 @@ const draft = ref(cloneFilters(filters.value));
 watch(filters, (value) => {
   draft.value = cloneFilters(value);
 });
+// 時間條件交給 DateConditionFilter 編輯，改完寫回 draft
+const draftDates = computed<DateFilters>({
+  get: () => pickDateFilters(draft.value),
+  set: (dates) => {
+    draft.value = { ...draft.value, ...dates };
+  }
+});
+
 const handleSearch = (): void => {
   filters.value = cloneFilters(draft.value);
 };
@@ -140,20 +149,7 @@ const projectLink = (project: T): RouteLocationRaw => ({
         placeholder="擁有者（姓名或群組）"
         aria-label="擁有者"
       />
-      <div
-        class="search-bar__dates"
-        title="只填起始：開始月份在這個月之後；只填結束：結束月份在這個月之前；兩個都填：期間有重疊就算"
-      >
-        <DateInput v-model="draft.monthFrom" type="month" class="search-bar__date" placeholder="起始年月" />
-        <span aria-hidden="true">～</span>
-        <DateInput
-          v-model="draft.monthTo"
-          type="month"
-          class="search-bar__date"
-          :min="draft.monthFrom || undefined"
-          placeholder="結束年月"
-        />
-      </div>
+      <DateConditionFilter v-model="draftDates" type="month" />
       <ProjectPhaseSelect v-model="draft.phases" />
       <button class="search-bar__submit" type="submit">搜尋</button>
     </form>
@@ -260,20 +256,18 @@ const projectLink = (project: T): RouteLocationRaw => ({
   color: #000;
 }
 
-/* 名稱、單位、狀態可以縮到 90px，年月固定寬度，群組頁較窄的主欄也能排成一列 */
+/* 名稱、單位、時間、狀態可以縮到 90px，群組頁較窄的主欄也能排成一列 */
 .search-bar {
   display: grid;
-  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) auto minmax(90px, 1fr) auto;
+  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) auto;
   gap: 8px;
 }
 
 .search-bar--with-owner {
-  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) minmax(90px, 1fr) auto minmax(90px, 1fr) auto;
+  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) auto;
 }
 
-/* .search-bar__date 是 DateInput 的外層，框線畫在外層，裡面的輸入框本身無框 */
-.search-bar__input,
-.search-bar__date {
+.search-bar__input {
   box-sizing: border-box;
   min-width: 0;
   min-height: 38px;
@@ -286,21 +280,8 @@ const projectLink = (project: T): RouteLocationRaw => ({
   outline: none;
 }
 
-.search-bar__input:focus,
-.search-bar__date:focus-within {
+.search-bar__input:focus {
   box-shadow: inset 0 0 0 1px #000;
-}
-
-.search-bar__dates {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.search-bar__date {
-  flex: none;
-  width: 116px;
 }
 
 .search-bar__submit {
@@ -424,14 +405,8 @@ const projectLink = (project: T): RouteLocationRaw => ({
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .search-bar--with-owner .search-bar__dates,
   .search-bar--with-owner .search-bar__submit {
     grid-column: 1 / -1;
-  }
-
-  .search-bar--with-owner .search-bar__date {
-    flex: 1;
-    width: auto;
   }
 }
 
@@ -440,14 +415,8 @@ const projectLink = (project: T): RouteLocationRaw => ({
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .search-bar__dates,
   .search-bar__submit {
     grid-column: 1 / -1;
-  }
-
-  .search-bar__date {
-    flex: 1;
-    width: auto;
   }
 }
 

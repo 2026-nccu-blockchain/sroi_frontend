@@ -54,7 +54,16 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
       <span class="phase-select__summary" :class="{ 'phase-select__summary--placeholder': !model.length }">
         {{ summary }}
       </span>
-      <span aria-hidden="true">▾</span>
+      <svg
+        class="phase-select__arrow"
+        :class="{ 'phase-select__arrow--open': open }"
+        viewBox="0 0 12 12"
+        width="12"
+        height="12"
+        aria-hidden="true"
+      >
+        <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
     </button>
 
     <div v-if="open" :id="panelId" class="phase-select__panel">
@@ -99,6 +108,16 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.phase-select__arrow {
+  flex: 0 0 auto;
+  margin-right: -4px;
+  transition: transform 0.15s;
+}
+
+.phase-select__arrow--open {
+  transform: rotate(180deg);
 }
 
 .phase-select__summary--placeholder {

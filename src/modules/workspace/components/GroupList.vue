@@ -4,8 +4,9 @@ import type { RouteLocationRaw } from "vue-router";
 
 import { GROUP_BUCKET_LABELS, GROUP_BUCKETS } from "@/modules/workspace/constants";
 import type { Group, GroupBucketKey, GroupBuckets } from "@/modules/workspace/types/workspace.types";
-import DateInput from "@/shared/components/DateInput.vue";
+import DateConditionFilter from "@/shared/components/DateConditionFilter.vue";
 import { formatTaipeiDate, toDateValue } from "@/shared/utils/date";
+import { emptyDateFilters, matchesDateFilters, pickDateFilters, type DateFilters } from "@/shared/utils/dateFilter";
 import { fullTextTitle, truncateText } from "@/shared/utils/format";
 
 const props = withDefaults(
@@ -31,32 +32,29 @@ const activeTab = defineModel<GroupBucketKey>("tab", { default: "verified" });
 const VISIBLE_LEADER_COUNT = 2;
 
 // 搜尋條件：輸入中的是 draft，按下搜尋才套用到 applied；切換分頁時保留
-interface GroupFilters {
+// 時間條件是 "YYYY-MM-DD"（台灣時間）
+interface GroupFilters extends DateFilters {
   name: string;
   leader: string;
-  // "YYYY-MM-DD"（台灣時間）
-  dateFrom: string;
-  dateTo: string;
 }
-const emptyFilters = (): GroupFilters => ({ name: "", leader: "", dateFrom: "", dateTo: "" });
+const emptyFilters = (): GroupFilters => ({ name: "", leader: "", ...emptyDateFilters() });
 const draft = ref(emptyFilters());
 const applied = ref(emptyFilters());
 const handleSearch = (): void => {
   applied.value = { ...draft.value };
 };
 
+// 時間條件交給 DateConditionFilter 編輯，改完寫回 draft
+const draftDates = computed<DateFilters>({
+  get: () => pickDateFilters(draft.value),
+  set: (dates) => {
+    draft.value = { ...draft.value, ...dates };
+  }
+});
+
 const includesText = (value: string | null | undefined, keyword: string): boolean =>
   Boolean(value?.toLowerCase().includes(keyword.toLowerCase()));
 
-// 期間（台灣時間的日期），和專案搜尋相同規則：
-// 只填起始＝開始日在這天之後；只填結束＝結束日在這天之前；都填＝期間有重疊
-const matchesPeriod = (group: Group, from: string, to: string): boolean => {
-  if (!from && !to) return true;
-  const begin = toDateValue(group.begin);
-  const end = toDateValue(group.end);
-  if (from && to) return begin <= to && end >= from;
-  return from ? begin >= from : end <= to;
-};
 
 const matches = (group: Group): boolean => {
   const name = applied.value.name.trim();
@@ -64,7 +62,8 @@ const matches = (group: Group): boolean => {
   return (
     (!name || includesText(group.title, name)) &&
     (!leader || (group.leaders ?? []).some((user) => includesText(user.name, leader))) &&
-    matchesPeriod(group, applied.value.dateFrom, applied.value.dateTo)
+    // 時間以台灣時間的日期比對，和專案搜尋相同規則
+    matchesDateFilters(toDateValue(group.begin), toDateValue(group.end), applied.value)
   );
 };
 
@@ -122,14 +121,7 @@ const leaderSummary = (group: Group): string => {
     <form class="search-bar" role="search" :aria-label="`搜尋${title}`" @submit.prevent="handleSearch">
       <input v-model="draft.name" class="search-bar__input" type="text" placeholder="群組名稱" aria-label="群組名稱" />
       <input v-model="draft.leader" class="search-bar__input" type="text" placeholder="組長名稱" aria-label="組長名稱" />
-      <div
-        class="search-bar__dates"
-        title="只填起始：開始日在這天之後；只填結束：結束日在這天之前；兩個都填：期間有重疊就算"
-      >
-        <DateInput v-model="draft.dateFrom" class="search-bar__date" placeholder="起始日" />
-        <span aria-hidden="true">～</span>
-        <DateInput v-model="draft.dateTo" class="search-bar__date" :min="draft.dateFrom || undefined" placeholder="結束日" />
-      </div>
+      <DateConditionFilter v-model="draftDates" type="date" />
       <button class="search-bar__submit" type="submit">搜尋</button>
     </form>
 
@@ -253,13 +245,11 @@ h1 {
 
 .search-bar {
   display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1fr) auto auto;
+  grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
   gap: 8px;
 }
 
-/* .search-bar__date 是 DateInput 的外層，框線畫在外層 */
-.search-bar__input,
-.search-bar__date {
+.search-bar__input {
   box-sizing: border-box;
   min-width: 0;
   min-height: 38px;
@@ -272,21 +262,10 @@ h1 {
   outline: none;
 }
 
-.search-bar__input:focus,
-.search-bar__date:focus-within {
+.search-bar__input:focus {
   box-shadow: inset 0 0 0 1px #000;
 }
 
-.search-bar__dates {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.search-bar__date {
-  flex: none;
-  width: 140px;
-}
 
 .search-bar__submit {
   min-height: 38px;
@@ -404,14 +383,8 @@ h1 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .search-bar__dates,
   .search-bar__submit {
     grid-column: 1 / -1;
-  }
-
-  .search-bar__date {
-    flex: 1;
-    width: auto;
   }
 
   .group-list__header {

@@ -4,9 +4,11 @@ import { useRoute, useRouter, type LocationQuery, type LocationQueryRaw } from "
 import { PROJECT_PHASES } from "@/modules/workspace/constants";
 import type { ProjectFilters, ProjectListItem, ProjectPhase } from "@/modules/workspace/types/workspace.types";
 import { toMonthValue } from "@/shared/utils/date";
+import { emptyDateFilters, matchesDateFilters, type DateFilters } from "@/shared/utils/dateFilter";
 
 // 搜尋條件在網址上的參數名稱；phase 可以重複（複選）
-const FILTER_QUERY_KEYS = ["name", "org", "owner", "since", "until", "phase"];
+// since、until 是舊版的時間參數，讀取時轉成新條件，寫回網址時會被清掉
+const FILTER_QUERY_KEYS = ["name", "org", "owner", "begin", "end", "active_from", "active_to", "since", "until", "phase"];
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 // 從列表進入專案時帶的來源參數；在專案頁、SROI 頁之間來回都要保留，返回時才回得去
@@ -16,8 +18,7 @@ export const emptyProjectFilters = (): ProjectFilters => ({
   name: "",
   organization: "",
   owner: "",
-  monthFrom: "",
-  monthTo: "",
+  ...emptyDateFilters(),
   phases: []
 });
 
@@ -30,14 +31,28 @@ const queryMonth = (value: unknown): string => {
   return MONTH_PATTERN.test(text) ? text : "";
 };
 
+// 舊版網址只有 since、until：只給 since 是之後開始、只給 until 是之前結束、兩個都給是期間有重疊
+const dateFiltersFromQuery = (query: LocationQuery): DateFilters => {
+  const dates = {
+    beginFrom: queryMonth(query.begin),
+    endTo: queryMonth(query.end),
+    activeFrom: queryMonth(query.active_from),
+    activeTo: queryMonth(query.active_to)
+  };
+  if (Object.values(dates).some(Boolean)) return dates;
+  const since = queryMonth(query.since);
+  const until = queryMonth(query.until);
+  if (since && until) return { ...dates, activeFrom: since, activeTo: until };
+  return { ...dates, beginFrom: since, endTo: until };
+};
+
 export const filtersFromQuery = (query: LocationQuery): ProjectFilters => {
   const picked = ([] as unknown[]).concat(query.phase ?? []).filter(isProjectPhase);
   return {
     name: queryText(query.name),
     organization: queryText(query.org),
     owner: queryText(query.owner),
-    monthFrom: queryMonth(query.since),
-    monthTo: queryMonth(query.until),
+    ...dateFiltersFromQuery(query),
     // 去掉重複並照固定順序排
     phases: PROJECT_PHASES.filter((phase) => picked.includes(phase))
   };
@@ -50,8 +65,10 @@ export const filtersToQuery = (filters: ProjectFilters): LocationQueryRaw => {
     ["name", filters.name],
     ["org", filters.organization],
     ["owner", filters.owner],
-    ["since", filters.monthFrom],
-    ["until", filters.monthTo]
+    ["begin", filters.beginFrom],
+    ["end", filters.endTo],
+    ["active_from", filters.activeFrom],
+    ["active_to", filters.activeTo]
   ];
   for (const [key, value] of pairs) if (value.trim()) query[key] = value.trim();
   if (filters.phases.length) query.phase = [...filters.phases];
@@ -63,14 +80,6 @@ export const hasProjectFilters = (filters: ProjectFilters): boolean => Object.ke
 const includesText = (value: string | null | undefined, keyword: string): boolean =>
   Boolean(value?.toLowerCase().includes(keyword.toLowerCase()));
 
-// 時間（台灣時間的月份）：只填起始＝開始月份在這個月之後；只填結束＝結束月份在這個月之前；都填＝期間有重疊
-const matchesPeriod = (project: ProjectListItem, from: string, to: string): boolean => {
-  if (!from && !to) return true;
-  const begin = toMonthValue(project.begin);
-  const end = toMonthValue(project.end);
-  if (from && to) return begin <= to && end >= from;
-  return from ? begin >= from : end <= to;
-};
 
 // 前端篩選用（我的專案、群組專案）；管理員所有專案由後端 list_all_projects 用同樣的規則篩選，改規則時兩邊都要改
 export const matchesProjectFilters = (
@@ -85,7 +94,8 @@ export const matchesProjectFilters = (
     (!name || includesText(project.name, name)) &&
     (!organization || includesText(project.organization, organization)) &&
     (!owner || includesText(project.creator_name, owner) || includesText(project.group_title, owner)) &&
-    matchesPeriod(project, filters.monthFrom, filters.monthTo) &&
+    // 時間以台灣時間的月份比對
+    matchesDateFilters(toMonthValue(project.begin), toMonthValue(project.end), filters) &&
     (!filters.phases.length || filters.phases.includes(phase))
   );
 };

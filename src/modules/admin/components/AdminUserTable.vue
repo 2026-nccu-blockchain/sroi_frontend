@@ -140,6 +140,13 @@ const filteredUsers = computed(() => {
   outline: none;
 }
 
+/* 換掉瀏覽器預設箭頭，和所屬單位欄位的箭頭一致 */
+.search-bar select {
+  appearance: none;
+  padding-right: 32px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+
 .search-bar input:focus,
 .search-bar select:focus {
   box-shadow: inset 0 0 0 1px #000;
