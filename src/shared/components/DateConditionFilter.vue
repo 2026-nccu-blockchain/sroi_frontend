@@ -12,6 +12,18 @@ const model = defineModel<DateFilters>({ required: true });
 const panelId = useId();
 const root = ref<HTMLElement>();
 const open = ref(false);
+// 面板往右展開會超出畫面時，改成對齊欄位右邊往左展開
+const PANEL_WIDTH = 440;
+const VIEWPORT_GUTTER = 16;
+const alignRight = ref(false);
+
+const togglePanel = (): void => {
+  if (!open.value && root.value) {
+    const rect = root.value.getBoundingClientRect();
+    alignRight.value = rect.left + PANEL_WIDTH > document.documentElement.clientWidth - VIEWPORT_GUTTER;
+  }
+  open.value = !open.value;
+};
 
 const update = (key: keyof DateFilters, value: string): void => {
   model.value = { ...model.value, [key]: value };
@@ -73,18 +85,40 @@ const clear = (): void => {
   model.value = emptyDateFilters();
 };
 
-// 點到元件外面就關閉
-const handlePointerDown = (event: PointerEvent): void => {
-  if (open.value && !root.value?.contains(event.target as Node)) open.value = false;
+// 點到元件外面就關閉。窄版的面板在版面裡，若在按下滑鼠時就關閉，下面的搜尋按鈕會先往上移、這次點擊落空，
+// 所以等 click 才判斷；用 composedPath 是因為點「清除」後按鈕會從畫面移除，事後用 contains 會誤判成點到外面
+const handleOutsideClick = (event: MouseEvent): void => {
+  if (open.value && root.value && !event.composedPath().includes(root.value)) open.value = false;
 };
-// 用 Tab 離開時關閉；relatedTarget 是 null（例如開啟月曆）時不處理，交給上面的點擊判斷
+
+// 滑鼠／觸控按著的期間，焦點離開交給上面的 click 判斷
+let pointerDown = false;
+const handlePointerDown = (): void => {
+  pointerDown = true;
+};
+const handlePointerUp = (): void => {
+  pointerDown = false;
+};
+
+// 用 Tab 離開時關閉；relatedTarget 是 null（例如開啟月曆）時不處理
 const handleFocusOut = (event: FocusEvent): void => {
+  if (pointerDown) return;
   const next = event.relatedTarget as Node | null;
   if (next && !root.value?.contains(next)) open.value = false;
 };
 
-onMounted(() => document.addEventListener("pointerdown", handlePointerDown));
-onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerDown));
+onMounted(() => {
+  document.addEventListener("click", handleOutsideClick);
+  document.addEventListener("pointerdown", handlePointerDown, true);
+  document.addEventListener("pointerup", handlePointerUp, true);
+  document.addEventListener("pointercancel", handlePointerUp, true);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("click", handleOutsideClick);
+  document.removeEventListener("pointerdown", handlePointerDown, true);
+  document.removeEventListener("pointerup", handlePointerUp, true);
+  document.removeEventListener("pointercancel", handlePointerUp, true);
+});
 </script>
 
 <template>
@@ -97,7 +131,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
       :aria-expanded="open"
       :aria-controls="panelId"
       :title="conditions.join('，或 ') || undefined"
-      @click="open = !open"
+      @click="togglePanel"
     >
       <span class="date-filter__summary" :class="{ 'date-filter__summary--placeholder': !conditions.length }">
         {{ summary }}
@@ -114,7 +148,14 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
       </svg>
     </button>
 
-    <div v-if="open" :id="panelId" class="date-filter__panel" role="group" aria-label="時間條件">
+    <div
+      v-if="open"
+      :id="panelId"
+      class="date-filter__panel"
+      :class="{ 'date-filter__panel--right': alignRight }"
+      role="group"
+      aria-label="時間條件"
+    >
       <label class="date-filter__row">
         <span class="date-filter__label">開始時間</span>
         <DateInput
@@ -248,6 +289,11 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
   border: 1px solid #000;
   padding: 14px;
   background: #fff;
+}
+
+.date-filter__panel--right {
+  right: 0;
+  left: auto;
 }
 
 .date-filter__row {

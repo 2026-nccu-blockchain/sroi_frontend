@@ -408,6 +408,19 @@ const projectLink = (project: T): RouteLocationRaw => ({
   .search-bar--with-owner .search-bar__submit {
     grid-column: 1 / -1;
   }
+
+  /* 時間欄位獨佔一列，面板放進版面裡往下推，不蓋住搜尋按鈕、也不超出畫面 */
+  .search-bar--with-owner > .date-filter {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar--with-owner :deep(.date-filter__panel) {
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-top: -1px;
+  }
 }
 
 @container (max-width: 640px) {
@@ -417,6 +430,19 @@ const projectLink = (project: T): RouteLocationRaw => ({
 
   .search-bar__submit {
     grid-column: 1 / -1;
+  }
+
+  /* 時間欄位獨佔一列，面板放進版面裡往下推，不蓋住搜尋按鈕、也不超出畫面 */
+  .search-bar > .date-filter {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar :deep(.date-filter__panel) {
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-top: -1px;
   }
 }
 

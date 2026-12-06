@@ -7,7 +7,7 @@ import type { Group, GroupBucketKey, GroupBuckets } from "@/modules/workspace/ty
 import DateConditionFilter from "@/shared/components/DateConditionFilter.vue";
 import { formatTaipeiDate, toDateValue } from "@/shared/utils/date";
 import { emptyDateFilters, matchesDateFilters, pickDateFilters, type DateFilters } from "@/shared/utils/dateFilter";
-import { fullTextTitle, truncateText } from "@/shared/utils/format";
+import { fullTextTitle, previewTitle, truncateText } from "@/shared/utils/format";
 
 const props = withDefaults(
   defineProps<{
@@ -28,7 +28,7 @@ const emit = defineEmits<{ delete: [group: Group] }>();
 // 父層可以用 v-model:tab 綁到網址，不綁就只存在元件內
 const activeTab = defineModel<GroupBucketKey>("tab", { default: "verified" });
 
-// 列表只顯示最早加入的兩位組長，其他用「…」表示；搜尋時全部組長都會比對
+// 列表一定完整顯示最早加入的兩位組長（名字不截斷，太長就在欄位內橫向捲動），其他用「…」表示；搜尋時全部組長都會比對
 const VISIBLE_LEADER_COUNT = 2;
 
 // 搜尋條件：輸入中的是 draft，按下搜尋才套用到 applied；切換分頁時保留
@@ -78,7 +78,11 @@ const rows = computed(() =>
     .map((group) => ({ group, to: props.linkTo(group, activeTab.value) }))
 );
 
-const leaderNames = (group: Group): string => (group.leaders ?? []).map((user) => user.name).join("、");
+// 超過兩位才需要滑鼠提示列出全部組長
+const leaderNames = (group: Group): string | undefined => {
+  const leaders = group.leaders ?? [];
+  return leaders.length > VISIBLE_LEADER_COUNT ? leaders.map((user) => user.name).join("、") : undefined;
+};
 const leaderSummary = (group: Group): string => {
   const leaders = group.leaders ?? [];
   if (!leaders.length) return "—";
@@ -146,8 +150,8 @@ const leaderSummary = (group: Group): string => {
         <span v-else class="group-row__title group-row__title--static" :title="fullTextTitle(group.title)">
           {{ truncateText(group.title) }}
         </span>
-        <span data-label="組長" :title="leaderNames(group)">{{ truncateText(leaderSummary(group)) }}</span>
-        <span data-label="群組描述" :title="fullTextTitle(group.desc)">{{ truncateText(group.desc) }}</span>
+        <span data-label="組長" class="group-row__leaders" :title="leaderNames(group)">{{ leaderSummary(group) }}</span>
+        <span data-label="群組描述" :title="previewTitle(group.desc)">{{ truncateText(group.desc) }}</span>
         <span v-if="showReason" data-label="不同意原因" class="reason" :title="fullTextTitle(group.reason)">
           {{ group.reason ? truncateText(group.reason) : "—" }}
         </span>
@@ -354,6 +358,13 @@ h1 {
   cursor: default;
 }
 
+/* 組長名字不截斷，超過欄寬就在欄位內橫向捲動，不撐開整列 */
+.group-row__leaders {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
 .group-row__action {
   justify-self: end;
 }
@@ -385,6 +396,19 @@ h1 {
 
   .search-bar__submit {
     grid-column: 1 / -1;
+  }
+
+  /* 時間欄位獨佔一列，面板放進版面裡往下推，不蓋住搜尋按鈕、也不超出畫面 */
+  .search-bar > .date-filter {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar :deep(.date-filter__panel) {
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-top: -1px;
   }
 
   .group-list__header {
