@@ -328,7 +328,7 @@ h1 {
 
 /* 固定高度、不換行，每一列高度一樣；手機版疊成多行時改回 auto */
 .group-row {
-  height: 82px;
+  height: 56px;
   border-bottom: 1px solid #000;
   font-size: 14px;
   white-space: nowrap;
@@ -384,7 +384,7 @@ h1 {
 
 .group-list__empty {
   margin: 0;
-  padding: 40px 0;
+  padding: 24px 0;
   border-bottom: 1px solid #000;
   color: #555;
 }
@@ -415,11 +415,23 @@ h1 {
     display: none;
   }
 
+  /* 兩欄平分寬度，內容太長時不撐出畫面：組長欄橫向捲動，其他欄用「…」 */
   .group-row {
     height: auto;
-    grid-template-columns: 1fr auto;
-    gap: 12px 20px;
-    padding: 22px 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    padding: 14px 0;
+  }
+
+  .group-row > span:not(.group-row__leaders):not(.group-row__title) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 期間較長，獨佔一列才不會被截斷 */
+  .group-row > .group-list__period {
+    grid-column: 1 / -1;
+    text-align: left;
   }
 
   .group-row__title {

@@ -204,7 +204,7 @@ p {
 
 .leader-check__group-note {
   margin-left: auto;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -230,7 +230,7 @@ p {
   border-radius: 50%;
   background: #c00;
   color: #fff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1;
 }

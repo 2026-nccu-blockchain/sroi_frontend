@@ -164,7 +164,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
   background: transparent;
   color: #777;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }

@@ -565,8 +565,8 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 64px;
-  padding: 10px 0;
+  height: 54px;
+  padding: 6px 0;
   border-bottom: 1px solid #000;
 }
 

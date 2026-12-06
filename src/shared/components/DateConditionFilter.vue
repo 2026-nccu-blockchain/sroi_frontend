@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   color: #5f5f5f;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .date-filter__preset {
@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
   background: #fff;
   color: #000;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
 
 .date-filter__note {
   color: #777;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .date-filter__actions {

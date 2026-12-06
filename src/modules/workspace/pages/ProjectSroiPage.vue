@@ -481,7 +481,7 @@ h2 { font-size: 18px; }
 .outcome-quantity { display: grid; align-content: start; gap: 7px; }
 .outcome-quantity span { color: #444; font-size: 14px; font-weight: 750; }
 .outcome-quantity strong { font-size: 18px; }
-.outcome-quantity small { color: #666; font-size: 13px; }
+.outcome-quantity small { color: #666; font-size: 14px; }
 .valuation-grid input, .sensitivity-grid input { width: 100%; min-width: 0; border: 1px solid #bbb; padding: 10px; background: #fff; color: #111; font: inherit; font-size: 14px; outline: none; }
 .valuation-grid input:focus, .sensitivity-grid input:focus { border-color: #111; box-shadow: 0 0 0 2px #ddd; }
 .proxy-field small { color: #666; font-weight: 400; line-height: 1.5; }
@@ -489,7 +489,7 @@ h2 { font-size: 18px; }
 .proxy-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-width: 0; border: 1px solid #bbb; background: #fff; }
 .proxy-choice:focus-within { border-color: #111; box-shadow: 0 0 0 2px #ddd; }
 .proxy-choice__calendar { border-inline-start: 1px solid #ddd; }
-.proxy-choice__calendar.month-readonly { padding: 0 8px; font-size: 13px; }
+.proxy-choice__calendar.month-readonly { padding: 0 8px; font-size: 14px; }
 .proxy-choice__calendar :deep(summary) { border: 0; border-radius: 0; }
 .proxy-choice__calendar :deep(summary:focus-visible) { outline-offset: -3px; }
 .proxy-choice__calendar :deep(.month-picker__panel) { right: 0; left: auto; }

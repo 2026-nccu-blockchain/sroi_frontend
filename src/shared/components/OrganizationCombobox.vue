@@ -229,7 +229,7 @@ const handleEnter = (event: KeyboardEvent): void => {
   margin: 0;
   padding: 8px 10px;
   color: #777;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .combobox__option {

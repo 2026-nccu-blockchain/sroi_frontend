@@ -1017,13 +1017,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .editor-header__buttons { display: flex; align-items: center; gap: 8px; }
 .editor-header__buttons .primary-button,
 .editor-header__buttons .secondary-button { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; text-decoration: none; }
-.dirty-hint { color: #8a5a00; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.dirty-hint { color: #8a5a00; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .message { padding: 12px 14px; border: 1px solid #ccc; }
 .message--error { border-color: #bd7676; color: #8c2020; }
 .message--success { border-color: #87aa8c; color: #286133; }
 .message--closed { border-color: #c9b5d6; background: #faf7fc; color: #5d3f73; }
 .message--draft { border-color: #d9c98a; background: #fdfaee; color: #6b5a14; }
-.field-hint { color: #777; font-size: 13px; font-weight: 400; }
+.field-hint { color: #777; font-size: 14px; font-weight: 400; }
 .plain-fieldset { display: grid; gap: 24px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .owner-label { overflow: hidden; border: 1px solid #e3e3e3; padding: 11px 12px; background: #f7f7f7; color: #111; font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .editor-card { display: grid; gap: 22px; padding: 26px; border: 1px solid #d8d8d8; background: #fff; }
@@ -1057,7 +1057,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 .stakeholder-name:hover,
 .stakeholder-name:focus-visible { text-decoration-color: currentColor; }
-.stakeholder-chip { padding: 3px 9px; border: 1px solid #111; font-size: 13px; font-weight: 700; }
+.stakeholder-chip { padding: 3px 9px; border: 1px solid #111; font-size: 14px; font-weight: 700; }
 .stakeholder-chip--type { border-color: #765292; color: #68447f; }
 .stakeholder-card__muted { color: #999; font-size: 14px; }
 .stakeholder-card__meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; font-size: 14px; }
@@ -1069,7 +1069,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .outcome-tags--static span { padding: 5px 11px; border-radius: 999px; background: #f0e8f4; color: #6d4688; font-size: 14px; font-weight: 700; }
 .stakeholder-number { padding-top: 3px; color: #999; font-size: 14px; }
 .stakeholder-actions { display: grid; gap: 7px; }
-.stakeholder-actions small { align-self: center; color: #666; font-size: 13px; }
+.stakeholder-actions small { align-self: center; color: #666; font-size: 14px; }
 .stakeholder-form-link { display: grid; place-items: center; text-decoration: none; }
 .stakeholder-form-link:hover { background: #f4f4f4; }
 .sroi-link { display: grid; min-height: 40px; box-sizing: border-box; place-items: center; border: 1px solid #111; padding: 8px 12px; background: #111; color: #fff; font-size: 14px; font-weight: 750; text-align: center; text-decoration: none; white-space: nowrap; }

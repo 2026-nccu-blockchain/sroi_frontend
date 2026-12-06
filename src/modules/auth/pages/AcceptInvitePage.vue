@@ -305,7 +305,7 @@ input:focus {
 
 .invite__hint {
   color: #5f5f5f;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 

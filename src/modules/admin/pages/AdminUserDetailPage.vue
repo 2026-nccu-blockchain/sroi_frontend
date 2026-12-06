@@ -372,7 +372,7 @@ h2 {
   display: grid;
   grid-template-columns: 96px 1fr;
   gap: 16px;
-  padding: 14px 0;
+  padding: 10px 0;
   border-bottom: 1px solid #000;
 }
 

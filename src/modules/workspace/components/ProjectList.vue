@@ -334,7 +334,7 @@ const projectLink = (project: T): RouteLocationRaw => ({
 
 .project-row__owner small {
   color: #666;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .project-list__header span:last-child {
@@ -343,7 +343,7 @@ const projectLink = (project: T): RouteLocationRaw => ({
 
 .project-row {
   /* 固定高度、不換行，每一列高度一樣；窄版疊成多行時改回 auto */
-  height: 82px;
+  height: 60px;
   border-bottom: 1px solid #000;
   font-size: 14px;
   white-space: nowrap;
@@ -394,7 +394,7 @@ const projectLink = (project: T): RouteLocationRaw => ({
 
 .project-list__empty {
   margin: 0;
-  padding: 40px 0;
+  padding: 24px 0;
   border-bottom: 1px solid #000;
   color: #555;
 }
@@ -454,8 +454,8 @@ const projectLink = (project: T): RouteLocationRaw => ({
   .project-row {
     height: auto;
     grid-template-columns: 1fr auto;
-    gap: 12px 20px;
-    padding: 22px 0;
+    gap: 6px 16px;
+    padding: 14px 0;
   }
 
   /* 權重要和上面的 --with-owner 一樣，否則窄版會沿用六欄 */

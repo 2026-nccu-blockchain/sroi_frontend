@@ -193,7 +193,7 @@ table {
 
 th,
 td {
-  padding: 14px 12px 14px 0;
+  padding: 8px 12px 8px 0;
   border-bottom: 1px solid #000;
   text-align: left;
   vertical-align: middle;
@@ -219,9 +219,9 @@ th {
   text-underline-offset: 4px;
 }
 
-/* 每一列固定高度：14px 上下留白 + 30px 按鈕 */
+/* 每一列固定高度：8px 上下留白 + 30px 按鈕 */
 tbody td {
-  height: 58px;
+  height: 48px;
   box-sizing: border-box;
 }
 
@@ -247,7 +247,7 @@ tbody td {
 .user-table__reason {
   margin-left: 6px;
   color: #777;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .status--active {

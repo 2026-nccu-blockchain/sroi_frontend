@@ -128,20 +128,21 @@ h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1; letter-spacin
 .projects__notice { margin: -12px 0 0; padding: 13px 0; border-top: 1px solid #aaa; border-bottom: 1px solid #aaa; color: #555; font-size: 14px; }
 .projects__notice--error { color: #8c2020; }
 .project-list { border-top: 2px solid #000; }
-.project-list__header, .project-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(90px, .6fr) minmax(150px, 1fr) 70px 90px; gap: 20px; align-items: center; }
+.project-list__header, .project-row { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(90px, .6fr) minmax(120px, 1fr) 130px 100px; gap: 20px; align-items: center; }
 .project-list__header { min-height: 45px; border-bottom: 1px solid #000; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.project-row { min-height: 82px; border-bottom: 1px solid #000; font-size: 14px; }
+.project-row { min-height: 60px; padding: 8px 0; border-bottom: 1px solid #000; font-size: 14px; }
+.project-row > span[data-label="專案期間"] { white-space: nowrap; }
 .project-row__title { width: fit-content; color: #000; font-size: 17px; font-weight: 650; text-decoration: none; }
 .project-row__title:hover, .project-row__title:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
-.project-name-cell { display: grid; gap: 7px; }
+.project-name-cell { display: grid; gap: 5px; }
 .outcome-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .outcome-tags span { padding: 3px 7px; border-radius: 999px; background: #f0e8f4; color: #765292; font-size: 14px; font-weight: 700; }
 .project-row__status { display: grid; justify-items: start; gap: 4px; font-size: 14px; }
-.project-row__status small { color: #777; font-size: 13px; }
-.project-list__empty { margin: 0; padding: 40px 0; border-bottom: 1px solid #000; color: #555; }
+.project-row__status small { color: #777; font-size: 14px; }
+.project-list__empty { margin: 0; padding: 24px 0; border-bottom: 1px solid #000; color: #555; }
 @media (max-width: 840px) {
   .project-list__header { display: none; }
-  .project-row { grid-template-columns: 1fr; gap: 10px; padding: 22px 0; }
+  .project-row { grid-template-columns: 1fr; gap: 6px; padding: 14px 0; }
   .project-row > span::before { content: attr(data-label) " — "; color: #777; }
 }
 @media (max-width: 600px) { .projects__intro { align-items: stretch; flex-direction: column; } }
