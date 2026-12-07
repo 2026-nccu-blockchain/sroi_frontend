@@ -86,7 +86,7 @@ const filteredUsers = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 64px;
+  min-height: 52px;
   border-bottom: 1px solid #000;
 }
 

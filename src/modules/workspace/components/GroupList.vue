@@ -4,9 +4,10 @@ import type { RouteLocationRaw } from "vue-router";
 
 import { GROUP_BUCKET_LABELS, GROUP_BUCKETS } from "@/modules/workspace/constants";
 import type { Group, GroupBucketKey, GroupBuckets } from "@/modules/workspace/types/workspace.types";
-import DateInput from "@/shared/components/DateInput.vue";
+import DateConditionFilter from "@/shared/components/DateConditionFilter.vue";
 import { formatTaipeiDate, toDateValue } from "@/shared/utils/date";
-import { fullTextTitle, truncateText } from "@/shared/utils/format";
+import { emptyDateFilters, matchesDateFilters, pickDateFilters, type DateFilters } from "@/shared/utils/dateFilter";
+import { fullTextTitle, previewTitle, truncateText } from "@/shared/utils/format";
 
 const props = withDefaults(
   defineProps<{
@@ -27,36 +28,33 @@ const emit = defineEmits<{ delete: [group: Group] }>();
 // 父層可以用 v-model:tab 綁到網址，不綁就只存在元件內
 const activeTab = defineModel<GroupBucketKey>("tab", { default: "verified" });
 
-// 列表只顯示最早加入的兩位組長，其他用「…」表示；搜尋時全部組長都會比對
+// 列表一定完整顯示最早加入的兩位組長（名字不截斷，太長就在欄位內橫向捲動），其他用「…」表示；搜尋時全部組長都會比對
 const VISIBLE_LEADER_COUNT = 2;
 
 // 搜尋條件：輸入中的是 draft，按下搜尋才套用到 applied；切換分頁時保留
-interface GroupFilters {
+// 時間條件是 "YYYY-MM-DD"（台灣時間）
+interface GroupFilters extends DateFilters {
   name: string;
   leader: string;
-  // "YYYY-MM-DD"（台灣時間）
-  dateFrom: string;
-  dateTo: string;
 }
-const emptyFilters = (): GroupFilters => ({ name: "", leader: "", dateFrom: "", dateTo: "" });
+const emptyFilters = (): GroupFilters => ({ name: "", leader: "", ...emptyDateFilters() });
 const draft = ref(emptyFilters());
 const applied = ref(emptyFilters());
 const handleSearch = (): void => {
   applied.value = { ...draft.value };
 };
 
+// 時間條件交給 DateConditionFilter 編輯，改完寫回 draft
+const draftDates = computed<DateFilters>({
+  get: () => pickDateFilters(draft.value),
+  set: (dates) => {
+    draft.value = { ...draft.value, ...dates };
+  }
+});
+
 const includesText = (value: string | null | undefined, keyword: string): boolean =>
   Boolean(value?.toLowerCase().includes(keyword.toLowerCase()));
 
-// 期間（台灣時間的日期），和專案搜尋相同規則：
-// 只填起始＝開始日在這天之後；只填結束＝結束日在這天之前；都填＝期間有重疊
-const matchesPeriod = (group: Group, from: string, to: string): boolean => {
-  if (!from && !to) return true;
-  const begin = toDateValue(group.begin);
-  const end = toDateValue(group.end);
-  if (from && to) return begin <= to && end >= from;
-  return from ? begin >= from : end <= to;
-};
 
 const matches = (group: Group): boolean => {
   const name = applied.value.name.trim();
@@ -64,7 +62,8 @@ const matches = (group: Group): boolean => {
   return (
     (!name || includesText(group.title, name)) &&
     (!leader || (group.leaders ?? []).some((user) => includesText(user.name, leader))) &&
-    matchesPeriod(group, applied.value.dateFrom, applied.value.dateTo)
+    // 時間以台灣時間的日期比對，和專案搜尋相同規則
+    matchesDateFilters(toDateValue(group.begin), toDateValue(group.end), applied.value)
   );
 };
 
@@ -79,7 +78,11 @@ const rows = computed(() =>
     .map((group) => ({ group, to: props.linkTo(group, activeTab.value) }))
 );
 
-const leaderNames = (group: Group): string => (group.leaders ?? []).map((user) => user.name).join("、");
+// 超過兩位才需要滑鼠提示列出全部組長
+const leaderNames = (group: Group): string | undefined => {
+  const leaders = group.leaders ?? [];
+  return leaders.length > VISIBLE_LEADER_COUNT ? leaders.map((user) => user.name).join("、") : undefined;
+};
 const leaderSummary = (group: Group): string => {
   const leaders = group.leaders ?? [];
   if (!leaders.length) return "—";
@@ -122,14 +125,7 @@ const leaderSummary = (group: Group): string => {
     <form class="search-bar" role="search" :aria-label="`搜尋${title}`" @submit.prevent="handleSearch">
       <input v-model="draft.name" class="search-bar__input" type="text" placeholder="群組名稱" aria-label="群組名稱" />
       <input v-model="draft.leader" class="search-bar__input" type="text" placeholder="組長名稱" aria-label="組長名稱" />
-      <div
-        class="search-bar__dates"
-        title="只填起始：開始日在這天之後；只填結束：結束日在這天之前；兩個都填：期間有重疊就算"
-      >
-        <DateInput v-model="draft.dateFrom" class="search-bar__date" placeholder="起始日" />
-        <span aria-hidden="true">～</span>
-        <DateInput v-model="draft.dateTo" class="search-bar__date" :min="draft.dateFrom || undefined" placeholder="結束日" />
-      </div>
+      <DateConditionFilter v-model="draftDates" type="date" />
       <button class="search-bar__submit" type="submit">搜尋</button>
     </form>
 
@@ -154,8 +150,8 @@ const leaderSummary = (group: Group): string => {
         <span v-else class="group-row__title group-row__title--static" :title="fullTextTitle(group.title)">
           {{ truncateText(group.title) }}
         </span>
-        <span data-label="組長" :title="leaderNames(group)">{{ truncateText(leaderSummary(group)) }}</span>
-        <span data-label="群組描述" :title="fullTextTitle(group.desc)">{{ truncateText(group.desc) }}</span>
+        <span data-label="組長" class="group-row__leaders" :title="leaderNames(group)">{{ leaderSummary(group) }}</span>
+        <span data-label="群組描述" :title="previewTitle(group.desc)">{{ truncateText(group.desc) }}</span>
         <span v-if="showReason" data-label="不同意原因" class="reason" :title="fullTextTitle(group.reason)">
           {{ group.reason ? truncateText(group.reason) : "—" }}
         </span>
@@ -253,13 +249,11 @@ h1 {
 
 .search-bar {
   display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1fr) auto auto;
+  grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
   gap: 8px;
 }
 
-/* .search-bar__date 是 DateInput 的外層，框線畫在外層 */
-.search-bar__input,
-.search-bar__date {
+.search-bar__input {
   box-sizing: border-box;
   min-width: 0;
   min-height: 38px;
@@ -272,21 +266,10 @@ h1 {
   outline: none;
 }
 
-.search-bar__input:focus,
-.search-bar__date:focus-within {
+.search-bar__input:focus {
   box-shadow: inset 0 0 0 1px #000;
 }
 
-.search-bar__dates {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.search-bar__date {
-  flex: none;
-  width: 140px;
-}
 
 .search-bar__submit {
   min-height: 38px;
@@ -345,7 +328,7 @@ h1 {
 
 /* 固定高度、不換行，每一列高度一樣；手機版疊成多行時改回 auto */
 .group-row {
-  height: 82px;
+  height: 56px;
   border-bottom: 1px solid #000;
   font-size: 14px;
   white-space: nowrap;
@@ -375,6 +358,13 @@ h1 {
   cursor: default;
 }
 
+/* 組長名字不截斷，超過欄寬就在欄位內橫向捲動，不撐開整列 */
+.group-row__leaders {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
 .group-row__action {
   justify-self: end;
 }
@@ -394,7 +384,7 @@ h1 {
 
 .group-list__empty {
   margin: 0;
-  padding: 40px 0;
+  padding: 24px 0;
   border-bottom: 1px solid #000;
   color: #555;
 }
@@ -404,25 +394,44 @@ h1 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .search-bar__dates,
   .search-bar__submit {
     grid-column: 1 / -1;
   }
 
-  .search-bar__date {
-    flex: 1;
+  /* 時間欄位獨佔一列，面板放進版面裡往下推，不蓋住搜尋按鈕、也不超出畫面 */
+  .search-bar > .date-filter {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar :deep(.date-filter__panel) {
+    position: static;
     width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-top: -1px;
   }
 
   .group-list__header {
     display: none;
   }
 
+  /* 兩欄平分寬度，內容太長時不撐出畫面：組長欄橫向捲動，其他欄用「…」 */
   .group-row {
     height: auto;
-    grid-template-columns: 1fr auto;
-    gap: 12px 20px;
-    padding: 22px 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    padding: 14px 0;
+  }
+
+  .group-row > span:not(.group-row__leaders):not(.group-row__title) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 期間較長，獨佔一列才不會被截斷 */
+  .group-row > .group-list__period {
+    grid-column: 1 / -1;
+    text-align: left;
   }
 
   .group-row__title {

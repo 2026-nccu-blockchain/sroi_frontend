@@ -232,7 +232,7 @@ const handleLogout = async (): Promise<void> => {
   margin: 0 0 6px;
   white-space: nowrap;
   color: #777;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -272,7 +272,7 @@ const handleLogout = async (): Promise<void> => {
   border-radius: 10px;
   background: #c00;
   color: #fff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 18px;
   text-align: center;

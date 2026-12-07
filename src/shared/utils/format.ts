@@ -17,6 +17,14 @@ export const truncateText = (text: string | null | undefined, max = LIST_TEXT_MA
   return chars.length > max ? `${chars.slice(0, max).join("")}…` : chars.join("");
 };
 
+// 長文字（例如描述）的滑鼠提示：有被截斷才顯示，但最多顯示 previewMax 個字，超過一樣接「…」
+export const LIST_TITLE_PREVIEW_MAX = 50;
+export const previewTitle = (
+  text: string | null | undefined,
+  max = LIST_TEXT_MAX,
+  previewMax = LIST_TITLE_PREVIEW_MAX
+): string | undefined => (Array.from(text ?? "").length > max ? truncateText(text, previewMax) : undefined);
+
 // 有被截斷才回傳完整文字當作滑鼠提示，沒截斷就不顯示提示
 export const fullTextTitle = (text: string | null | undefined, max = LIST_TEXT_MAX): string | undefined =>
   Array.from(text ?? "").length > max ? (text ?? "") : undefined;

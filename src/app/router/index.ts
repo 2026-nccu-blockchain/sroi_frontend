@@ -30,6 +30,7 @@ import AdminUserDetailPage from "@/modules/admin/pages/AdminUserDetailPage.vue";
 import AdminEnrollmentsPage from "@/modules/admin/pages/AdminEnrollmentsPage.vue";
 import AdminUsersPage from "@/modules/admin/pages/AdminUsersPage.vue";
 import { ADMIN_ROLES, WORKSPACE_ROLES } from "@/modules/auth/constants";
+import NotFoundPage from "@/shared/pages/NotFoundPage.vue";
 
 const routes: RouteRecordRaw[] = [
   {
@@ -229,6 +230,19 @@ const routes: RouteRecordRaw[] = [
         path: "proxy-variables",
         name: "proxy-variables",
         component: ProxyVariablesPage
+      }
+    ]
+  },
+  {
+    // 其他沒有對應的網址都顯示 404；設為 public，未登入也看得到而不是被導去登入頁
+    path: "/:pathMatch(.*)*",
+    component: AuthLayout,
+    children: [
+      {
+        path: "",
+        name: "not-found",
+        component: NotFoundPage,
+        meta: { public: true }
       }
     ]
   }

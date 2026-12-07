@@ -83,7 +83,7 @@ const statusOf = (user: AdminUser): { actionable: boolean; note: string } => {
       </div>
 
       <form class="search-form" @submit.prevent="handleSearch">
-        <input v-model="keyword" type="search" placeholder="輸入姓名或學號" aria-label="搜尋使用者" />
+        <input v-model="keyword" type="search" placeholder="輸入姓名或人員編號" aria-label="搜尋使用者" />
         <button class="button button--primary" type="submit" :disabled="searching || !keyword.trim()">
           {{ searching ? "搜尋中..." : "搜尋" }}
         </button>

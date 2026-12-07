@@ -16,6 +16,7 @@ import {
 import AdminUserTable from "@/modules/admin/components/AdminUserTable.vue";
 import InviteExternalDialog from "@/modules/admin/components/InviteExternalDialog.vue";
 import RoleManageDialog from "@/modules/admin/components/RoleManageDialog.vue";
+import LeaderCheckDialog from "@/modules/admin/components/LeaderCheckDialog.vue";
 import UnsuspendDialog from "@/modules/admin/components/UnsuspendDialog.vue";
 import { TAB_LABELS, toAdminErrorMessage } from "@/modules/admin/constants";
 import type {
@@ -241,12 +242,16 @@ const ROW_ACTION_TEXT: Record<RowActionKind, { title: string; confirmText: strin
   unsuspend: { title: "解除停權", confirmText: "解除停權", done: "已解除停權" }
 };
 
+// 確認訊息裡的使用者：校外人士、沒有人員編號的顯示 email
+const whoOf = (user: AdminUserRow): string =>
+  user.account_type === "external" || !user.campus_id ? `${user.name}（${user.email}）` : `${user.name}（${user.campus_id}）`;
+
 const rowDialog = computed(() => {
   if (!rowAction.value) return { title: "", message: "", confirmText: "" };
   const { kind, user } = rowAction.value;
-  const who = user.account_type === "external" || !user.campus_id ? `${user.name}（${user.email}）` : `${user.name}（${user.campus_id}）`;
+  const who = whoOf(user);
   const messages: Record<RowActionKind, string> = {
-    delete: `確定要刪除 ${who} 嗎？刪除後此帳號會退出所有群組並從列表移除，姓名、編號、email、所屬單位與在學證明檔案都會清除且無法復原；之後可以用相同的 email 重新註冊。`,
+    delete: `確定要刪除 ${who} 嗎？刪除後此帳號會退出所有群組並從列表移除，姓名、人員編號、email、所屬單位與在學證明檔案都會清除且無法復原；之後可以用相同的 email 重新註冊。`,
     suspend: `確定要停權 ${who} 嗎？停權後此帳號無法登入、會退出所有群組，且不能再用相同的 email 重新註冊。`,
     // 解除停權用 UnsuspendDialog，訊息寫在元件裡
     unsuspend: ""
@@ -448,7 +453,7 @@ const handleRowAction = async (years?: number): Promise<void> => {
       @cancel="pending = null"
     />
 
-    <!-- 列上的操作：解除停權（過期要選延長年數）用一般視窗，刪除、停權用紅色警示窗 -->
+    <!-- 列上的操作：解除停權（過期要選延長年數）用一般視窗；停權、刪除會退出所有群組，要先確認組長身分 -->
     <UnsuspendDialog
       v-if="rowAction?.kind === 'unsuspend'"
       :user="rowAction.user"
@@ -456,11 +461,13 @@ const handleRowAction = async (years?: number): Promise<void> => {
       @confirm="handleRowAction"
       @cancel="rowAction = null"
     />
-    <DeleteConfirmDialog
-      :open="rowAction !== null && rowAction.kind !== 'unsuspend'"
+    <LeaderCheckDialog
+      v-if="rowAction && rowAction.kind !== 'unsuspend'"
+      :key="`${rowAction.kind}-${rowAction.user.user_id}`"
+      :user="rowAction.user"
       :title="rowDialog.title"
       :message="rowDialog.message"
-      :confirm-text="rowDialog.confirmText"
+      :action-text="rowDialog.confirmText"
       :loading="rowBusy"
       @confirm="handleRowAction()"
       @cancel="rowAction = null"
@@ -558,8 +565,8 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 64px;
-  padding: 10px 0;
+  height: 54px;
+  padding: 6px 0;
   border-bottom: 1px solid #000;
 }
 

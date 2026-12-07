@@ -170,7 +170,7 @@ h1 {
   grid-template-columns: 160px minmax(0, 1fr);
   gap: 20px;
   align-items: center;
-  min-height: 64px;
+  min-height: 50px;
   border-bottom: 1px solid #000;
 }
 

@@ -162,7 +162,7 @@ const linkQuery = computed(() => ({
 
 .scope-tabs__count {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   opacity: 0.7;
 }
 

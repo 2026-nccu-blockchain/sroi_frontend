@@ -310,7 +310,7 @@ table {
 
 th,
 td {
-  padding: 14px 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid #eee;
   font-size: 14px;
   vertical-align: middle;

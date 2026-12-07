@@ -12,6 +12,7 @@ const DEFAULT_COUNT = 5;
 const MATCH_LIMIT = 8;
 
 const listId = useId();
+const inputRef = ref<HTMLInputElement | null>(null);
 const open = ref(false);
 const highlighted = ref(-1);
 
@@ -45,6 +46,13 @@ const move = (step: number): void => {
     highlighted.value < 0 ? (step > 0 ? 0 : total - 1) : (highlighted.value + step + total) % total;
 };
 
+// 點右邊的箭頭：開著就收起，關著就聚焦輸入框並展開
+const togglePanel = (): void => {
+  if (open.value) return closePanel();
+  inputRef.value?.focus();
+  openPanel();
+};
+
 // 有反白的選項就選它；沒有就不攔截，讓外層表單送出搜尋
 const handleEnter = (event: KeyboardEvent): void => {
   const option = visibleOptions.value[highlighted.value];
@@ -60,8 +68,10 @@ const handleEnter = (event: KeyboardEvent): void => {
 <template>
   <div class="combobox">
     <input
+      ref="inputRef"
       v-model="model"
       class="combobox__input"
+      :class="{ 'combobox__input--clearable': model }"
       type="text"
       role="combobox"
       autocomplete="off"
@@ -90,6 +100,19 @@ const handleEnter = (event: KeyboardEvent): void => {
       @click="model = ''"
     >
       ×
+    </button>
+    <button
+      class="combobox__toggle"
+      :class="{ 'combobox__toggle--open': open }"
+      type="button"
+      tabindex="-1"
+      :aria-label="open ? '收起單位清單' : '展開單位清單'"
+      @mousedown.prevent
+      @click="togglePanel"
+    >
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+        <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
     </button>
 
     <div v-if="open" class="combobox__panel">
@@ -134,6 +157,10 @@ const handleEnter = (event: KeyboardEvent): void => {
   outline: none;
 }
 
+.combobox__input--clearable {
+  padding-right: 56px;
+}
+
 .combobox__input:focus {
   box-shadow: inset 0 0 0 1px #000;
 }
@@ -141,7 +168,7 @@ const handleEnter = (event: KeyboardEvent): void => {
 .combobox__clear {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: 30px;
   width: 24px;
   height: 24px;
   border: 0;
@@ -156,6 +183,30 @@ const handleEnter = (event: KeyboardEvent): void => {
 
 .combobox__clear:hover {
   color: #000;
+}
+
+.combobox__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #000;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.combobox__toggle svg {
+  transition: transform 0.15s;
+}
+
+.combobox__toggle--open svg {
+  transform: rotate(180deg);
 }
 
 .combobox__panel {
@@ -178,7 +229,7 @@ const handleEnter = (event: KeyboardEvent): void => {
   margin: 0;
   padding: 8px 10px;
   color: #777;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .combobox__option {

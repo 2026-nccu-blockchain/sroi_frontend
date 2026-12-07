@@ -1,4 +1,5 @@
 import type { ApiEnvelope } from "@/shared/api/http";
+import type { DateFilters } from "@/shared/utils/dateFilter";
 import type { ProxyCurrency } from "@/modules/proxy-variables/api/financialProxy.api";
 
 export type ProjectStatus = "draft" | "published";
@@ -99,15 +100,12 @@ export interface LinkedProjectForm {
 export type ProjectPhase = "not_started" | "in_progress" | "pending_close" | "closed" | "reviewing" | "published";
 export type ProjectPhaseTab = ProjectPhase | "all";
 
-// 專案列表的搜尋條件；空字串、空陣列代表不限
-export interface ProjectFilters {
+// 專案列表的搜尋條件；空字串、空陣列代表不限；時間條件是 "YYYY-MM"（台灣時間）
+export interface ProjectFilters extends DateFilters {
   name: string;
   organization: string;
   // 只有管理員所有專案有擁有者欄位
   owner: string;
-  // "YYYY-MM"（台灣時間）
-  monthFrom: string;
-  monthTo: string;
   phases: ProjectPhase[];
 }
 

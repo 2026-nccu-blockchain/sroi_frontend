@@ -65,7 +65,7 @@ const filteredUsers = computed(() => {
   <div class="user-table">
     <form class="search-bar" role="search" @submit.prevent="handleSearch">
       <input v-model="draft.name" type="text" placeholder="姓名" aria-label="姓名" />
-      <input v-model="draft.id" type="text" placeholder="編號" aria-label="編號" />
+      <input v-model="draft.id" type="text" placeholder="人員編號" aria-label="人員編號" />
       <!-- 點開列出前五大單位，打字從全部單位找，也可以輸入清單外的單位 -->
       <OrganizationCombobox v-model="draft.organization" :options="organizationOptions" placeholder="所屬單位" />
       <select v-model="draft.status" aria-label="狀態">
@@ -80,7 +80,7 @@ const filteredUsers = computed(() => {
         <thead>
           <tr>
             <th>姓名</th>
-            <th>編號</th>
+            <th>人員編號</th>
             <th>所屬單位</th>
             <th>Email</th>
             <th>狀態</th>
@@ -140,6 +140,13 @@ const filteredUsers = computed(() => {
   outline: none;
 }
 
+/* 換掉瀏覽器預設箭頭，和所屬單位欄位的箭頭一致 */
+.search-bar select {
+  appearance: none;
+  padding-right: 32px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+
 .search-bar input:focus,
 .search-bar select:focus {
   box-shadow: inset 0 0 0 1px #000;
@@ -186,7 +193,7 @@ table {
 
 th,
 td {
-  padding: 14px 12px 14px 0;
+  padding: 8px 12px 8px 0;
   border-bottom: 1px solid #000;
   text-align: left;
   vertical-align: middle;
@@ -212,9 +219,9 @@ th {
   text-underline-offset: 4px;
 }
 
-/* 每一列固定高度：14px 上下留白 + 30px 按鈕 */
+/* 每一列固定高度：8px 上下留白 + 30px 按鈕 */
 tbody td {
-  height: 58px;
+  height: 48px;
   box-sizing: border-box;
 }
 
@@ -240,7 +247,7 @@ tbody td {
 .user-table__reason {
   margin-left: 6px;
   color: #777;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .status--active {

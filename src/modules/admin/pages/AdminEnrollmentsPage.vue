@@ -55,7 +55,7 @@ onMounted(async () => {
           <thead>
             <tr>
               <th>姓名</th>
-              <th>學號</th>
+              <th>人員編號</th>
               <th>Email</th>
               <th>上傳時間</th>
               <th class="admin-enrollments__action">操作</th>
@@ -126,7 +126,7 @@ table {
 
 th,
 td {
-  padding: 14px 12px 14px 0;
+  padding: 8px 12px 8px 0;
   border-bottom: 1px solid #000;
   text-align: left;
   vertical-align: middle;
@@ -145,9 +145,9 @@ td {
   text-underline-offset: 4px;
 }
 
-/* 每一列固定高度：14px 上下留白 + 30px 按鈕 */
+/* 每一列固定高度：8px 上下留白 + 30px 按鈕 */
 tbody td {
-  height: 58px;
+  height: 48px;
   box-sizing: border-box;
 }
 

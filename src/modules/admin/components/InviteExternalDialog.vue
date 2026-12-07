@@ -135,7 +135,7 @@ h2 {
 .invite__error {
   margin: 0;
   color: #c00;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
 }
 
@@ -170,7 +170,7 @@ h2 {
 .muted {
   margin: 0;
   color: #777;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.6;
 }
