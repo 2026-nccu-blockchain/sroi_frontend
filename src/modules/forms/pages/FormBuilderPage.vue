@@ -49,6 +49,8 @@ interface Question {
   options: QuestionOption[];
   scaleBegin: number;
   scaleEnd: number;
+  scaleBeginLabel: string;
+  scaleEndLabel: string;
   isMultiple: boolean;
   isTemp: boolean;
 }
@@ -126,14 +128,8 @@ const questionTypes: { value: QuestionType; label: string; icon: string }[] = [
   { value: "choice", label: "選擇題", icon: "◉" }
 ];
 
-const scaleSizes = [3, 5, 7, 9] as const;
-
-const normalizeScaleSize = (value: number | null | undefined): number => {
-  if (value && scaleSizes.includes(value as (typeof scaleSizes)[number])) return value;
-  return scaleSizes.reduce((closest, size) =>
-    Math.abs(size - (value ?? 5)) < Math.abs(closest - (value ?? 5)) ? size : closest
-  );
-};
+const scaleStarts = [0, 1];
+const scaleEnds = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const questions = ref<Question[]>([]);
 const respondentBlock = computed(() => blocks.value.find((block) => block.isRespondentInfo) ?? null);
@@ -164,6 +160,8 @@ const toPayload = (question: Question, position: number): QuestionPayload => ({
   position,
   scale_begin: question.type === "scale" ? question.scaleBegin : null,
   scale_end: question.type === "scale" ? question.scaleEnd : null,
+  scale_begin_label: question.type === "scale" ? question.scaleBeginLabel || null : null,
+  scale_end_label: question.type === "scale" ? question.scaleEndLabel || null : null,
   is_multiple: question.type === "choice" ? question.isMultiple : false,
   options: question.type === "choice"
     ? question.options.map((option, index) => ({ option_id: option.id, label: option.label, value: option.label, position: index }))
@@ -177,8 +175,10 @@ const fromResponse = (question: QuestionResponse): Question => ({
   description: question.question_type === "DS" && question.title ? question.content : "",
   type: apiToType[question.question_type],
   options: question.options.map((option) => ({ id: option.option_id, label: option.label })),
-  scaleBegin: 1,
-  scaleEnd: normalizeScaleSize(question.scale_end),
+  scaleBegin: scaleStarts.find((start) => start === question.scale_begin) ?? 1,
+  scaleEnd: scaleEnds.find((end) => end === question.scale_end) ?? 5,
+  scaleBeginLabel: question.scale_begin_label ?? "",
+  scaleEndLabel: question.scale_end_label ?? "",
   isMultiple: question.is_multiple,
   isTemp: question.is_temp
 });
@@ -536,6 +536,8 @@ if (!blockId) {
 
     scaleBegin: 1,
     scaleEnd: 5,
+    scaleBeginLabel: "",
+    scaleEndLabel: "",
     isMultiple: false,
     isTemp: true
   };
@@ -594,8 +596,8 @@ const previewForm = async (): Promise<void> => {
       } else if (question.type === "date") {
         answer = '<input type="date">';
       } else if (question.type === "scale") {
-        answer = `<div class="scale">${scaleValues(question).map((score) =>
-          `<label><input type="radio" name="${esc(question.id)}"><span>${score}</span></label>`
+        answer = `${renderScaleLabels(question, esc)}<div class="scale">${scaleValues(question).map((score) =>
+          `<label><input type="radio" name="${esc(question.id)}" value="${score}"><span>${score}</span></label>`
         ).join("")}</div>`;
       } else {
         const inputType = question.isMultiple ? "checkbox" : "radio";
@@ -632,6 +634,7 @@ header{border-top:9px solid #765292}h1{margin:0 0 10px}h2{color:#684884}
 p{color:#756b79}.q{padding:22px 0;border-top:1px solid #eeeaf0}.q h3{font-size:15px}
 textarea,input[type=date]{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ddd7e1;border-radius:8px}
 .choice{display:flex;gap:10px;margin:12px 0}.scale{display:flex;gap:18px;flex-wrap:wrap}
+.scale-labels{display:grid;gap:5px;margin:10px 0;color:#684884;overflow-wrap:anywhere}
 .scale label{display:grid;justify-items:center;gap:6px}.required{color:#b1485c}.description{padding:22px;border:1px solid #e2dde5;border-radius:10px;background:#fff}.description h2{margin:0;color:#403a44;font-size:16px}.description p{margin:24px 0 0;color:#5f5863;font-size:14px;line-height:1.8;white-space:pre-wrap}
 .badge{display:inline-block;margin-bottom:12px;padding:5px 9px;border-radius:999px;background:#eee7f3;color:#684884;font-size:14px}
 </style></head><body><main><header><span class="badge">預覽模式</span><h1>${esc(formTitle.value)}</h1><p>${esc(formDescription.value)}</p></header>${consentPreview}${body}</main></body></html>`);
@@ -648,13 +651,6 @@ const confirmRemoveQuestion = async (id: string): Promise<void> => {
 };
 
 
-const normalizeScale = (question: Question): void => {
-  question.scaleBegin = 1;
-  question.scaleEnd = normalizeScaleSize(question.scaleEnd);
-  touch();
-};
-
-
 const scaleValues = (question: Question): number[] => {
   const values: number[] = [];
 
@@ -667,6 +663,17 @@ const scaleValues = (question: Question): number[] => {
   }
 
   return values;
+};
+
+const renderScaleLabels = (question: Question, escapeHtml: (value: string) => string): string => {
+  const labels = [
+    [question.scaleBegin, question.scaleBeginLabel.trim()],
+    [question.scaleEnd, question.scaleEndLabel.trim()]
+  ] as const;
+  const entries = labels.filter(([, label]) => label).map(([score, label]) =>
+    `<span>${score}：${escapeHtml(label)}</span>`
+  );
+  return entries.length ? `<div class="scale-labels">${entries.join("")}</div>` : "";
 };
 
 const removeQuestion = async (id: string): Promise<void> => {
@@ -738,10 +745,6 @@ const duplicateQuestion = async (question: Question): Promise<void> => {
 const changeType = (question: Question): void => {
   if (question.type === "choice" && question.options.length === 0) {
     question.options = [{ label: "選項 1" }, { label: "選項 2" }];
-  }
-  if (question.type === "scale") {
-    question.scaleBegin = 1;
-    question.scaleEnd = normalizeScaleSize(question.scaleEnd);
   }
   if (question.type !== "choice") {
     question.options = [];
@@ -1047,13 +1050,7 @@ const exportWorksheet = (): void => {
 
       // 量表題
       if (question.type === "scale") {
-        const start = question.scaleBegin ?? 1;
-        const end = question.scaleEnd ?? 5;
-
-        const scale = Array.from(
-          { length: end - start + 1 },
-          (_, i) => start + i
-        )
+        const scale = scaleValues(question)
           .map(
             (value) => `
               <span class="scale-item">○ ${value}</span>
@@ -1064,6 +1061,7 @@ const exportWorksheet = (): void => {
         return `
           <div class="question">
             <div class="question-title">${index + 1}. ${title}</div>
+            ${renderScaleLabels(question, escapeHtml)}
             <div class="scale">${scale}</div>
           </div>
         `;
@@ -1180,6 +1178,13 @@ const exportWorksheet = (): void => {
 
         .scale-item {
           white-space: nowrap;
+        }
+
+        .scale-labels {
+          display: grid;
+          gap: 5px;
+          margin: 12px 0 0 20px;
+          overflow-wrap: anywhere;
         }
 
         .footer {
@@ -1545,27 +1550,40 @@ onMounted(() => void initializeForm());
 
           <div v-if="question.type !== 'description'" class="answer-area">
             <div v-if="question.type === 'text'" class="text-preview">填答者的文字回答</div>
-            <div v-else-if="question.type === 'scale'">
-  <div class="scale-settings">
-    <label>
-      <span>量表選項數</span>
-      <select
-        v-model.number="question.scaleEnd"
-        @change="normalizeScale(question)"
-      >
-        <option
-          v-for="size in scaleSizes"
-          :key="`scale-size-${size}`"
-          :value="size"
-        >
-          {{ size }} 點（1～{{ size }}）
-        </option>
-      </select>
-    </label>
-  </div>
-    <div class="scale-preview"><span class="scale-preview__label">非常不同意</span>
-    <label v-for="score in scaleValues(question)" :key="score"><span>{{ score }}</span><i></i></label>
-    <span class="scale-preview__label">非常同意</span></div></div>
+            <div v-else-if="question.type === 'scale'" class="scale-editor">
+              <div class="scale-editor__range">
+                <span class="scale-editor__caption">分數範圍</span>
+                <select v-model.number="question.scaleBegin" aria-label="量表最低分" @change="touch">
+                  <option v-for="start in scaleStarts" :key="start" :value="start">{{ start }}</option>
+                </select>
+                <span>到</span>
+                <select v-model.number="question.scaleEnd" aria-label="量表最高分" @change="touch">
+                  <option v-for="end in scaleEnds" :key="end" :value="end">{{ end }}</option>
+                </select>
+              </div>
+              <div class="scale-editor__labels">
+                <label class="scale-editor__label">
+                  <span class="scale-editor__score" aria-hidden="true">{{ question.scaleBegin }}</span>
+                  <input
+                    v-model="question.scaleBeginLabel"
+                    aria-label="最低分的說明（選填）"
+                    placeholder="最低分的說明（選填）"
+                    maxlength="255"
+                    @input="touch"
+                  />
+                </label>
+                <label class="scale-editor__label">
+                  <span class="scale-editor__score" aria-hidden="true">{{ question.scaleEnd }}</span>
+                  <input
+                    v-model="question.scaleEndLabel"
+                    aria-label="最高分的說明（選填）"
+                    placeholder="最高分的說明（選填）"
+                    maxlength="255"
+                    @input="touch"
+                  />
+                </label>
+              </div>
+            </div>
             <div v-else-if="question.type === 'date'" class="date-preview">
               <span>年 / 月 / 日</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4m8-4v4M4 10h16" /></svg>
             </div>
@@ -1921,44 +1939,16 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
 .answer-area { min-height: 78px; padding: 27px 0 25px 26px; }
 .text-preview { width: 100%; padding: 0 0 22px; border-bottom: 1px dotted #bbb5be; color: #aaa4ad; font-size: 14px; }
 .text-preview--short { width: 58%; }
-.scale-settings {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.scale-settings label {
-  display: grid;
-  gap: 7px;
-  color: #77717d;
-  font-size: 14px;
-}
-
-.scale-settings select {
-  min-width: 90px;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid #ddd7e1;
-  border-radius: 7px;
-  outline: none;
-  background: #fff;
-  color: #4f4853;
-  font-size: 14px;
-}
-
-.scale-settings select:focus {
-  border-color: #765292;
-}
-
-.scale-settings__separator {
-  padding-bottom: 10px;
-  color: #8a838e;
-}
-.scale-preview { display: flex; align-items: flex-end; justify-content: center; gap: clamp(10px, 3vw, 24px); padding: 8px 0; }
-.scale-preview label { display: grid; justify-items: center; gap: 9px; color: #6d6671; font-size: 14px; }
-.scale-preview i { display: block; width: 18px; height: 18px; border: 1.5px solid #aaa3ad; border-radius: 50%; }
-.scale-preview__label { max-width: 58px; padding-bottom: 2px; color: #918a95; font-size: 14px; line-height: 1.4; text-align: center; }
+.scale-editor { display: grid; gap: 14px; max-width: 400px; padding: 14px; border-radius: 10px; background: #f8f4fa; }
+.scale-editor__range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #685c70; }
+.scale-editor__caption { margin-right: 4px; font-size: 14px; font-weight: 650; }
+.scale-editor__score { display: grid; width: 32px; min-height: 32px; flex: none; place-items: center; border-radius: 8px; background: #ebe1f0; color: #644776; font-size: 14px; font-weight: 700; }
+.scale-editor__range select, .scale-editor__label input { min-height: 44px; padding: 0 10px; border: 1px solid #d8c9e0; border-radius: 7px; background: #fff; color: #403544; font: inherit; font-size: 14px; }
+.scale-editor__range select { min-width: 56px; }
+.scale-editor__labels { display: grid; min-width: 0; gap: 8px; }
+.scale-editor__label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.scale-editor__label input { width: 100%; min-width: 0; }
+.scale-editor__range select:focus, .scale-editor__label input:focus { border-color: #765292; outline: 2px solid #e6d9ed; }
 .date-preview { display: flex; width: 160px; justify-content: space-between; padding: 0 0 8px; border-bottom: 1px solid #c9c3cc; color: #aaa4ad; font-size: 14px; }
 .date-preview svg { width: 17px; height: 17px; }
 .option-row { display: flex; align-items: center; min-height: 38px; gap: 11px; }
@@ -2026,8 +2016,8 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
   .question-card__footer { flex-wrap: wrap; }
   .type-select { width: 100%; }
   .answer-area { padding-left: 2px; }
-  .scale-preview { flex-wrap: wrap; gap: 8px; }
-  .scale-preview__label { flex-basis: 100%; max-width: none; }
+  .scale-editor { padding: 12px; }
+  .scale-editor__label input { font-size: 16px; }
   .text-preview--short { width: 80%; }
   .respondent-block-reminder { align-items: stretch; flex-direction: column; }
   .system-email-field { grid-template-columns: 1fr; }

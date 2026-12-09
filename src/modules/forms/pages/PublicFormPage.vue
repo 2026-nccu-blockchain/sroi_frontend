@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import { checkPublicFormEmail, getPublicForm, submitPublicForm } from "@/modules/forms/api/forms.api";
+import ScaleAnswer from "@/modules/forms/components/ScaleAnswer.vue";
 import type { AnswerPayload, PublicFormResponse, QuestionResponse } from "@/modules/forms/types/form.types";
 import DateInput from "@/shared/components/DateInput.vue";
 
@@ -317,12 +318,12 @@ onMounted(() => void load());
                 placeholder="請輸入你的回答"
                 required
               ></textarea>
-              <div v-else-if="question.question_type === 'SC'" class="scale-answer">
-                <label v-for="score in (question.scale_end ?? 5) - (question.scale_begin ?? 1) + 1" :key="score">
-                  <span>{{ score + (question.scale_begin ?? 1) - 1 }}</span>
-                  <input v-model.number="answers[question.question_id]" type="radio" :name="question.question_id" :value="score + (question.scale_begin ?? 1) - 1" required />
-                </label>
-              </div>
+              <ScaleAnswer
+                v-else-if="question.question_type === 'SC'"
+                :question="question"
+                :model-value="Number(answers[question.question_id])"
+                @update:model-value="answers[question.question_id] = $event"
+              />
               <DateInput
                 v-else-if="question.question_type === 'DT'"
                 :model-value="String(answers[question.question_id] ?? '')"
@@ -371,18 +372,12 @@ onMounted(() => void load());
                 required
               ></textarea>
 
-              <div v-else-if="question.question_type === 'SC'" class="scale-answer">
-                <label v-for="score in (question.scale_end ?? 5) - (question.scale_begin ?? 1) + 1" :key="score">
-                  <span>{{ score + (question.scale_begin ?? 1) - 1 }}</span>
-                  <input
-                    v-model.number="answers[question.question_id]"
-                    type="radio"
-                    :name="question.question_id"
-                    :value="score + (question.scale_begin ?? 1) - 1"
-                    required
-                  />
-                </label>
-              </div>
+              <ScaleAnswer
+                v-else-if="question.question_type === 'SC'"
+                :question="question"
+                :model-value="Number(answers[question.question_id])"
+                @update:model-value="answers[question.question_id] = $event"
+              />
 
               <DateInput
                 v-else-if="question.question_type === 'DT'"
@@ -470,9 +465,7 @@ form { display: grid; gap: 14px; }
 .description-card { padding: 28px 32px; color: #4e4752; font-size: 14px; line-height: 1.8; }
 .description-card h3 { margin: 0; color: #38323c; font-size: 16px; font-weight: 650; line-height: 1.6; }
 .description-card p { margin: 26px 0 0; white-space: pre-wrap; }
-.scale-answer { display: flex; justify-content: center; gap: clamp(18px, 6vw, 48px); }
-.scale-answer label { display: grid; justify-items: center; gap: 10px; color: #716a75; font-size: 14px; }
-.scale-answer input, .choice-answer input { accent-color: #765292; }
+.choice-answer input { accent-color: #765292; }
 .choice-answer { display: grid; gap: 17px; }
 .choice-answer label { display: flex; align-items: center; gap: 10px; color: #5f5863; font-size: 14px; }
 .email-confirmed { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #dcd1e2; border-radius: 9px; background: #faf7fc; color: #665d6b; font-size: 14px; }
@@ -501,10 +494,6 @@ form { display: grid; gap: 14px; }
   .consent-input input, .answer-card textarea { font-size: 16px; }
   .consent-actions { align-items: stretch; flex-direction: column-reverse; }
   .consent-actions button { width: 100%; }
-  .scale-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; }
-  .scale-answer label { min-height: 52px; align-content: center; gap: 4px; border: 1px solid #e3dce8; border-radius: 8px; }
-  .scale-answer label:has(input:checked) { border-color: #765292; background: #faf7fc; }
-  .scale-answer input { margin: 0; }
   .choice-answer label { min-height: 44px; }
   .email-confirmed > span { min-width: 0; overflow-wrap: anywhere; }
   .email-confirmed button { flex: none; min-height: 44px; }
