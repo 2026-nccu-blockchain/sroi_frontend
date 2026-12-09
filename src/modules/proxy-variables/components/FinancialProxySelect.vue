@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { formatDecimal } from "@/shared/utils/format";
 import { proxyCurrencies, type FinancialProxy } from "../api/financialProxy.api";
 
 const props = defineProps<{
@@ -17,8 +18,7 @@ const list = ref<HTMLElement>();
 const open = ref(false);
 const search = ref("");
 const activeIndex = ref(-1);
-const amountFormat = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 4 });
-const formatProxy = (proxy: FinancialProxy) => `${proxy.name}・${proxy.currency} ${amountFormat.format(Number(proxy.value))}`;
+const formatProxy = (proxy: FinancialProxy) => `${proxy.name}・${proxy.currency} ${formatDecimal(proxy.value)}`;
 const selected = computed(() => props.options.find((proxy) => proxy.proxy_id === props.modelValue));
 
 const choices = computed(() => {

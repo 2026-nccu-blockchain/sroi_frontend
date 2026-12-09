@@ -102,4 +102,10 @@ h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .button { min-height: 40px; padding: 8px 16px; border: 1px solid #000; background: #fff; color: #000; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .button--primary { background: #000; color: #fff; }
 .button:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 420px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .field > input, .field > select { min-height: 44px; font-size: 16px; }
+  .cost-dialog__actions .button { min-height: 44px; }
+}
 </style>

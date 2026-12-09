@@ -26,6 +26,7 @@ import type {
   StakeholderSROIPayload
 } from "@/modules/workspace/types/workspace.types";
 import { useUnsavedChanges } from "@/shared/composables/useUnsavedChanges";
+import { formatDecimal } from "@/shared/utils/format";
 
 const route = useRoute();
 const projectStore = useProjectStore();
@@ -173,10 +174,9 @@ const sroiRatio = computed(() => {
   return (totalSocialValue.value ?? 0) / stakeholder.value.input_cost;
 });
 
-const formatNumber = (value: number | string, maximumFractionDigits: number): string =>
-  Number(value).toLocaleString("zh-TW", { maximumFractionDigits });
 const formatMoney = (value: number | null): string =>
-  value === null ? "—" : `NT$ ${formatNumber(value, 2)}`;
+  value === null ? "—" : `NT$ ${formatDecimal(value)}`;
+const displayPercentage = (rate: number): number => Number((rate * 100).toFixed(3));
 
 const payload = (): StakeholderSROIPayload => ({
   outcomes: (stakeholder.value?.outcomes ?? []).map((outcome) => ({
@@ -318,8 +318,8 @@ onMounted(async () => {
         <section class="summary-grid">
           <article class="summary-card summary-card--ratio">
             <span>{{ stakeholder.stakeholder_name }} 的 SROI</span>
-            <strong>{{ sroiRatio === null ? "—" : `${sroiRatio.toFixed(2)} : 1` }}</strong>
-            <p v-if="sroiRatio !== null">每投入 1 元，暫估產生 {{ sroiRatio.toFixed(2) }} 元社會價值。</p>
+            <strong>{{ sroiRatio === null ? "—" : `${formatDecimal(sroiRatio)} : 1` }}</strong>
+            <p v-if="sroiRatio !== null">每投入 1 元，暫估產生 {{ formatDecimal(sroiRatio) }} 元社會價值。</p>
             <p v-else-if="!hasIncludedOutcome">目前沒有量表題達標的成果。</p>
             <p v-else-if="stakeholder.input_cost <= 0">請先在此利害關係人中新增成本。</p>
             <p v-else-if="missingFinancialProxy">請先為每項納入的成果選擇財務代理變數。</p>
@@ -368,13 +368,13 @@ onMounted(async () => {
               </div>
             </header>
             <div class="valuation-grid">
-              <div class="outcome-quantity">
-                <span>採計人數（中位數）</span>
-                <strong>{{ formatNumber(outcome.quantity, 0) }} 人</strong>
+              <div class="valuation-field outcome-quantity">
+                <span class="valuation-heading">採計人數（中位數）</span>
+                <strong>{{ outcome.quantity.toLocaleString("zh-TW", { maximumFractionDigits: 0 }) }} 人</strong>
                 <small>依問卷有效填答自動計算</small>
               </div>
-              <div class="proxy-field">
-                <div class="proxy-field__heading">
+              <div class="valuation-field proxy-field">
+                <div class="valuation-heading proxy-field__heading">
                   <label :id="`proxy-${outcome.outcome_id}-label`" :for="`proxy-${outcome.outcome_id}`">財務代理變數</label>
                   <button v-if="!readOnly" type="button" class="proxy-action" @click="showProxyProposal = true">＋ 新增並送審</button>
                 </div>
@@ -395,31 +395,36 @@ onMounted(async () => {
                     @select="updateOutcomeMonth(outcome, $event)"
                   />
                 </div>
-                <small v-if="outcome.financial_proxy_id">
-                  {{ outcome.financial_proxy_currency }} {{ formatNumber(outcome.financial_proxy_amount ?? 0, 4) }}
-                  <template v-if="outcome.financial_proxy_currency !== 'TWD'">
-                    <template v-if="outcome.exchange_rate">
-                      ≈ {{ formatMoney(outcome.financial_proxy_value) }}<br />
-                      1 {{ outcome.financial_proxy_currency }} ≈ {{ formatExchangeRate(outcome.exchange_rate) }} TWD（{{ outcome.exchange_rate_month }} 月平均）
+                <div class="proxy-field__details">
+                  <small v-if="outcome.financial_proxy_id">
+                    {{ outcome.financial_proxy_currency }} {{ formatDecimal(outcome.financial_proxy_amount ?? 0) }}
+                    <template v-if="outcome.financial_proxy_currency !== 'TWD'">
+                      <template v-if="outcome.exchange_rate">
+                        ≈ {{ formatMoney(outcome.financial_proxy_value) }}<br />
+                        1 {{ outcome.financial_proxy_currency }} ≈ {{ formatExchangeRate(outcome.exchange_rate) }} TWD（{{ outcome.exchange_rate_month }} 月平均）
+                      </template>
+                      <template v-else-if="quoteRequests.has(outcome.outcome_id)">・正在查詢月平均匯率</template>
+                      <template v-else-if="!quoteErrors.has(outcome.outcome_id)">・{{ outcome.exchange_rate_month ? "所選月份匯率暫無資料" : "請選擇匯率年月" }}</template>
                     </template>
-                    <template v-else-if="quoteRequests.has(outcome.outcome_id)">・正在查詢月平均匯率</template>
-                    <template v-else-if="!quoteErrors.has(outcome.outcome_id)">・{{ outcome.exchange_rate_month ? "所選月份匯率暫無資料" : "請選擇匯率年月" }}</template>
-                  </template>
-                  <template v-if="outcome.financial_proxy_note"><br />{{ outcome.financial_proxy_note }}</template>
-                </small>
-                <small v-else>金額由財務代理變數資料庫帶入，不另外手動輸入。</small>
-                <small v-if="quoteErrors.has(outcome.outcome_id)" class="proxy-error" role="alert">{{ quoteErrors.get(outcome.outcome_id) }}</small>
+                    <template v-if="outcome.financial_proxy_note"><br />{{ outcome.financial_proxy_note }}</template>
+                  </small>
+                  <small v-else>金額由財務代理變數資料庫帶入，不另外手動輸入。</small>
+                  <small v-if="quoteErrors.has(outcome.outcome_id)" class="proxy-error" role="alert">{{ quoteErrors.get(outcome.outcome_id) }}</small>
+                </div>
               </div>
-              <label>持續年數<input v-model.number="outcome.duration_years" type="number" min="1" max="20" step="1" /></label>
+              <label class="valuation-field">
+                <span class="valuation-heading">持續年數</span>
+                <input v-model.number="outcome.duration_years" type="number" min="1" max="20" step="1" />
+              </label>
             </div>
             <fieldset class="sensitivity-panel">
               <legend>調整係數設定（敏感度分析）</legend>
               <p>輸入 0–100%，系統會立即試算調整後的成果價值。</p>
               <div class="sensitivity-grid">
-                <label>淨損<input :value="outcome.deadweight_rate * 100" type="number" min="0" max="100" step="0.1" @input="outcome.deadweight_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
-                <label>歸因<input :value="outcome.attribution_rate * 100" type="number" min="0" max="100" step="0.1" @input="outcome.attribution_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
-                <label>移轉<input :value="outcome.displacement_rate * 100" type="number" min="0" max="100" step="0.1" @input="outcome.displacement_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
-                <label>衰減<input :value="outcome.dropoff_rate * 100" type="number" min="0" max="100" step="0.1" @input="outcome.dropoff_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
+                <label>淨損<input :value="displayPercentage(outcome.deadweight_rate)" type="number" min="0" max="100" step="0.1" @input="outcome.deadweight_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
+                <label>歸因<input :value="displayPercentage(outcome.attribution_rate)" type="number" min="0" max="100" step="0.1" @input="outcome.attribution_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
+                <label>移轉<input :value="displayPercentage(outcome.displacement_rate)" type="number" min="0" max="100" step="0.1" @input="outcome.displacement_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
+                <label>衰減<input :value="displayPercentage(outcome.dropoff_rate)" type="number" min="0" max="100" step="0.1" @input="outcome.dropoff_rate = clamp(Number(($event.target as HTMLInputElement).value) / 100, 0, 1)" /><small>%</small></label>
               </div>
             </fieldset>
             <footer>
@@ -442,7 +447,7 @@ onMounted(async () => {
 
 <style scoped>
 .plain-fieldset { display: contents; min-width: 0; margin: 0; padding: 0; border: 0; }
-.sroi-page { display: grid; gap: 24px; color: #111; }
+.sroi-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; color: #111; overflow-wrap: anywhere; }
 .page-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 22px; border-bottom: 2px solid #111; }
 .page-header__actions { display: flex; align-items: center; gap: 10px; }
 .back-link { display: inline-block; margin-bottom: 22px; color: #555; font-size: 14px; text-decoration: none; }
@@ -476,16 +481,17 @@ h2 { font-size: 18px; }
 .evidence-badge { padding: 5px 9px; border-radius: 999px; background: #eee; color: #555; font-size: 14px; font-weight: 750; }
 .evidence-badge--eligible { background: #222; color: #fff; }
 .evidence-badge--below { border: 1px solid #888; background: #fff; color: #333; }
-.valuation-grid { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 15px; transition: opacity .15s ease; }
-.valuation-grid label, .sensitivity-grid label { display: grid; gap: 7px; color: #444; font-size: 14px; font-weight: 750; }
-.outcome-quantity { display: grid; align-content: start; gap: 7px; }
-.outcome-quantity span { color: #444; font-size: 14px; font-weight: 750; }
-.outcome-quantity strong { font-size: 18px; }
+.valuation-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: 7px 15px; transition: opacity .15s ease; }
+.valuation-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; }
+.valuation-heading { display: flex; align-items: center; }
+.valuation-heading, .sensitivity-grid label { color: #444; font-size: 14px; font-weight: 750; }
+.outcome-quantity strong { align-self: center; font-size: 18px; }
 .outcome-quantity small { color: #666; font-size: 14px; }
 .valuation-grid input, .sensitivity-grid input { width: 100%; min-width: 0; border: 1px solid #bbb; padding: 10px; background: #fff; color: #111; font: inherit; font-size: 14px; outline: none; }
+.valuation-field > input { min-height: 42px; }
 .valuation-grid input:focus, .sensitivity-grid input:focus { border-color: #111; box-shadow: 0 0 0 2px #ddd; }
 .proxy-field small { color: #666; font-weight: 400; line-height: 1.5; }
-.proxy-field { display: grid; align-content: start; min-width: 0; gap: 7px; }
+.proxy-field__details { display: grid; align-content: start; gap: 7px; overflow-wrap: anywhere; }
 .proxy-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-width: 0; border: 1px solid #bbb; background: #fff; }
 .proxy-choice:focus-within { border-color: #111; box-shadow: 0 0 0 2px #ddd; }
 .proxy-choice__calendar { border-inline-start: 1px solid #ddd; }
@@ -503,7 +509,7 @@ h2 { font-size: 18px; }
 .sensitivity-panel legend { padding: 0 8px; color: #111; font-size: 14px; font-weight: 800; }
 .sensitivity-panel > p { color: #666; font-size: 14px; line-height: 1.5; }
 .sensitivity-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.sensitivity-grid label { position: relative; }
+.sensitivity-grid label { position: relative; display: grid; gap: 7px; }
 .sensitivity-grid label small { position: absolute; right: 10px; bottom: 11px; color: #666; font-size: 14px; }
 .sensitivity-grid input { padding-right: 27px; }
 .outcome-card footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 16px; border-top: 1px solid #ddd; }
@@ -511,6 +517,29 @@ h2 { font-size: 18px; }
 .outcome-card footer strong { color: #111; font-size: 18px; }
 .empty-state { display: grid; justify-items: center; gap: 9px; padding: 48px; text-align: center; }
 .empty-state p { color: #555; font-size: 14px; }
-@media (max-width: 1050px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } .valuation-grid, .sensitivity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 650px) { .page-header, .outcome-card > header, .outcome-card footer { align-items: stretch; flex-direction: column; } .summary-grid, .valuation-grid, .sensitivity-grid, .explanation { grid-template-columns: 1fr; } .outcome-status { justify-items: start; } }
+@media (max-width: 1050px) {
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .valuation-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .outcome-quantity { grid-column: 1 / -1; margin-bottom: 8px; }
+  .sensitivity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .sroi-page { gap: 16px; }
+  .page-header, .outcome-card > header, .outcome-card footer { align-items: stretch; flex-direction: column; gap: 12px; }
+  .page-header__actions { flex-direction: column; align-items: stretch; }
+  .page-header__actions button, .proxy-action { min-height: 44px; }
+  .back-link { margin-bottom: 14px; }
+  .summary-grid, .sensitivity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .summary-card { min-height: 0; padding: 12px; gap: 8px; }
+  .summary-card strong { font-size: 18px; }
+  .summary-card--ratio { grid-column: 1 / -1; padding: 16px; }
+  .summary-card--ratio strong { font-size: 26px; }
+  .valuation-grid, .explanation { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .valuation-field { grid-row: auto; grid-template-rows: none; gap: 7px; }
+  .outcome-quantity { margin-bottom: 0; }
+  .valuation-field > input, .proxy-choice { min-height: 44px; }
+  .outcome-card { min-width: 0; padding: 16px; gap: 16px; }
+  .outcome-status { justify-items: start; }
+  .sensitivity-panel { min-width: 0; padding: 12px; }
+}
 </style>

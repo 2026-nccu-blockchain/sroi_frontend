@@ -494,10 +494,20 @@ form { display: grid; gap: 14px; }
 .state-card--declined h1 { margin: 0 0 10px; }
 .state-card--declined p { margin: 0; color: #79727c; line-height: 1.7; }
 @media (max-width: 560px) {
-  .public-shell { padding-top: 18px; }
-  .public-heading, .answer-card, .description-card { padding: 25px 22px; }
-  .consent-card__heading, .consent-copy, .consent-fields { padding-right: 22px; padding-left: 22px; }
+  .public-shell { padding: 16px 12px 56px; }
+  .public-form, form { grid-template-columns: minmax(0, 1fr); }
+  .public-heading, .answer-card, .description-card { padding: 22px 18px; overflow-wrap: anywhere; }
+  .consent-card__heading, .consent-copy, .consent-fields { padding-right: 18px; padding-left: 18px; overflow-wrap: anywhere; }
+  .consent-input input, .answer-card textarea { font-size: 16px; }
   .consent-actions { align-items: stretch; flex-direction: column-reverse; }
   .consent-actions button { width: 100%; }
+  .scale-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; }
+  .scale-answer label { min-height: 52px; align-content: center; gap: 4px; border: 1px solid #e3dce8; border-radius: 8px; }
+  .scale-answer label:has(input:checked) { border-color: #765292; background: #faf7fc; }
+  .scale-answer input { margin: 0; }
+  .choice-answer label { min-height: 44px; }
+  .email-confirmed > span { min-width: 0; overflow-wrap: anywhere; }
+  .email-confirmed button { flex: none; min-height: 44px; }
+  .form-actions button { flex: 1; }
 }
 </style>

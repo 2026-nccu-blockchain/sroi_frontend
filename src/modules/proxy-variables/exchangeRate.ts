@@ -1,3 +1,5 @@
+export { formatDecimal as formatExchangeRate } from "@/shared/utils/format";
+
 const taipeiMonthFormatter = new Intl.DateTimeFormat("en", {
   timeZone: "Asia/Taipei",
   year: "numeric",
@@ -10,10 +12,3 @@ export const lastCompletedExchangeMonth = (): string => {
   const month = Number(parts.find((part) => part.type === "month")?.value);
   return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
 };
-
-const rateFormatter = new Intl.NumberFormat("zh-TW", {
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 3
-});
-
-export const formatExchangeRate = (value: string): string => rateFormatter.format(Number(value));

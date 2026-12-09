@@ -499,6 +499,12 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
   .stakeholder-dialog { padding: 0; }
   .stakeholder-dialog__header, .stakeholder-dialog__footer, .stakeholder-dialog__body { padding-left: 18px; padding-right: 18px; }
   .dialog-section__heading, .stakeholder-dialog__footer { align-items: stretch; flex-direction: column; }
-  .outcome-composer { grid-template-columns: 1fr; }
+  .outcome-composer, .cost-row { grid-template-columns: minmax(0, 1fr); }
+  .primary-button, .secondary-button { min-height: 44px; }
+  .cost-total { align-items: start; flex-direction: column; gap: 6px; }
+}
+
+@media (hover: none) {
+  .outcome-tags button b { opacity: 1; transform: none; }
 }
 </style>

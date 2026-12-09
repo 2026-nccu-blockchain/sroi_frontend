@@ -1111,5 +1111,22 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .form-hint { margin: -10px 0 0; color: #7b647f; font-size: 14px; }
 @media (max-width: 900px) { .field-grid, .stakeholder-card { grid-template-columns: 1fr; } .stakeholder-number { display: none; } .stakeholder-actions { grid-auto-flow: column; justify-content: start; } }
 @media (max-width: 700px) { .linked-form-card, .form-linker, .form-actions { align-items: stretch; flex-direction: column; } }
-@media (max-width: 600px) { .tab-bar { margin-left: 0; } .editor-header__actions { justify-items: start; } .editor-header, .section-heading { align-items: stretch; flex-direction: column; } .editor-card { padding: 18px; } .outcome-composer { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .project-editor { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .editor-sticky { position: static; margin: 0; padding: 0; border-bottom: 0; }
+  .editor-header, .section-heading { align-items: stretch; flex-direction: column; gap: 14px; }
+  .tab-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin: 0; gap: 6px; }
+  .tab-bar__item { min-height: 44px; padding-inline: 8px; }
+  .editor-header__actions { justify-items: stretch; }
+  .editor-header__buttons, .stakeholder-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .editor-header__buttons .primary-button, .editor-header__buttons .secondary-button,
+  .stakeholder-actions > :is(a, button), .form-actions > :is(a, button), .file-button { min-height: 44px; }
+  .editor-header__buttons .primary-button { flex: 1; justify-content: center; }
+  .editor-card { min-width: 0; padding: 16px; gap: 16px; }
+  .field-grid, .stakeholder-card, .outcome-composer { grid-template-columns: minmax(0, 1fr); }
+  .stakeholder-card__title, .linked-form-card, .outcome-tags { overflow-wrap: anywhere; }
+  .cost-total { align-items: start; flex-direction: column; gap: 6px; }
+  .file-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .file-row > div { grid-column: 1 / -1; }
+}
 </style>
