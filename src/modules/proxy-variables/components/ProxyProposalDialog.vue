@@ -22,7 +22,9 @@ const form = ref<FinancialProxyInput>({
   value: props.proposal?.value ?? "",
   currency: props.proposal?.currency ?? "TWD",
   note: props.proposal?.note ?? "",
-  default_exchange_rate_month: props.proposal?.default_exchange_rate_month ?? null
+  default_exchange_rate_month: props.proposal?.currency !== "TWD"
+    ? props.proposal?.default_exchange_rate_month ?? null
+    : null
 });
 const maxMonth = lastCompletedExchangeMonth();
 const submitted = ref<FinancialProxy | null>(null);
@@ -45,7 +47,7 @@ const submit = async (): Promise<void> => {
     return;
   }
   if (form.value.currency !== "TWD" && !form.value.default_exchange_rate_month) {
-    error.value = "請選擇外幣的預設匯率年月。";
+    error.value = "請填寫匯率年月。";
     return;
   }
   if (!note) {
@@ -95,8 +97,8 @@ const submit = async (): Promise<void> => {
     </section>
 
     <form v-else @submit.prevent="submit">
-      <label>名稱
-        <input v-model="form.name" maxlength="255" required autofocus placeholder="例：課後輔導鐘點費" />
+      <label>名稱（年／月）
+        <input v-model="form.name" maxlength="255" required autofocus placeholder="例：課後輔導鐘點費 2026/12" />
       </label>
       <div class="amount-fields">
         <label>原幣金額
@@ -108,7 +110,7 @@ const submit = async (): Promise<void> => {
           </select>
         </label>
       </div>
-      <label v-if="form.currency !== 'TWD'">預設匯率年月
+      <label v-if="form.currency !== 'TWD'">匯率年月
         <DateInput
           v-model="form.default_exchange_rate_month"
           type="month"
@@ -118,6 +120,7 @@ const submit = async (): Promise<void> => {
         />
         <small class="hint">選擇已結束的月份。核准後，SROI 會預設套用該月的平均匯率。</small>
       </label>
+      <p v-else class="hint">新臺幣直接以原金額計算。</p>
       <label>來源或備註（必填）
         <textarea v-model="form.note" rows="3" placeholder="例如資料來源、估價依據" required></textarea>
       </label>

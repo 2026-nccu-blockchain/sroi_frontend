@@ -301,8 +301,10 @@ const confirmDiscard = (): void => {
             <div class="field">個數<span class="cost-value">{{ cost.quantity }}</span></div>
             <div class="field">原幣小計
               <span class="cost-value">{{ formatMoney(cost.price * cost.quantity, cost.currency) }}</span>
-              <small v-if="cost.exchange_rate">{{ cost.exchange_rate_month }} 月平均 {{ formatExchangeRate(cost.exchange_rate) }} TWD</small>
-              <small v-else-if="cost.exchange_rate_month">{{ cost.exchange_rate_month }} · 儲存後換算</small>
+              <template v-if="cost.currency !== 'TWD'">
+                <small v-if="cost.exchange_rate">{{ cost.exchange_rate_month }} 月平均 {{ formatExchangeRate(cost.exchange_rate) }} TWD</small>
+                <small v-else-if="cost.exchange_rate_month">{{ cost.exchange_rate_month }} · 儲存後換算</small>
+              </template>
             </div>
             <div class="field">經費來源<span class="cost-value">{{ cost.funding_source || "—" }}</span></div>
             <div v-if="!readOnly" class="cost-actions">

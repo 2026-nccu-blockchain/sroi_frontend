@@ -369,7 +369,7 @@ onMounted(async () => {
             </header>
             <div class="valuation-grid">
               <div class="outcome-quantity">
-                <span>採計人數</span>
+                <span>採計人數（中位數）</span>
                 <strong>{{ formatNumber(outcome.quantity, 0) }} 人</strong>
                 <small>依問卷有效填答自動計算</small>
               </div>

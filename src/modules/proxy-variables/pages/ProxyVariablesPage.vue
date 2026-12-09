@@ -176,7 +176,7 @@ function formatValue(value: string) {
           <tr>
             <th>名稱</th>
             <th>原幣金額</th>
-            <th>預設月平均匯率</th>
+            <th>匯率年月／月平均匯率</th>
             <th>備註</th>
             <th v-if="tab !== 'catalog'">狀態</th>
             <th v-if="tab !== 'catalog'" class="actions-heading">操作</th>
@@ -187,12 +187,13 @@ function formatValue(value: string) {
           <tr v-for="item in filteredProxies" :key="item.proxy_id">
             <td class="name-cell">{{ item.name }}</td>
             <td class="value-cell">{{ item.currency }} {{ formatValue(item.value) }}</td>
-            <td>
-              <template v-if="item.default_exchange_rate_month && item.default_exchange_rate">
-                {{ item.default_exchange_rate_month }} · {{ formatExchangeRate(item.default_exchange_rate) }} TWD
+            <td v-if="item.currency !== 'TWD'">
+              {{ item.default_exchange_rate_month || "—" }}
+              <template v-if="item.default_exchange_rate">
+                · {{ formatExchangeRate(item.default_exchange_rate) }} TWD
               </template>
-              <template v-else>—</template>
             </td>
+            <td v-else>—</td>
             <td class="note-cell">{{ item.note || "—" }}</td>
             <td v-if="tab !== 'catalog'"><span class="review-status" :data-status="item.review_status">{{ proxyReviewLabels[item.review_status] }}</span></td>
             <td v-if="tab !== 'catalog'" class="actions-cell">
