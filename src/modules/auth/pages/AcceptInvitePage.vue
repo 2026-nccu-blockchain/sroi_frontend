@@ -121,7 +121,7 @@ const handleSubmit = async (): Promise<void> => {
       <form v-else-if="invitation" class="invite__body" @submit.prevent="handleSubmit">
         <label class="auth-form__field">
           姓名
-          <input v-model="form.name" type="text" maxlength="20" placeholder="請輸入本名" autocomplete="name" required />
+          <input v-model="form.name" type="text" maxlength="255" placeholder="請輸入本名" autocomplete="name" required />
         </label>
 
         <div class="auth-form__field">
