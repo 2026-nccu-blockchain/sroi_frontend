@@ -117,7 +117,7 @@ watch(activeTab, (tab) => void load(tab), { immediate: true });
 </template>
 
 <style scoped>
-.projects { display: grid; gap: 22px; }
+.projects { display: grid; gap: 22px; container-type: inline-size; }
 .projects__intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
 .projects__eyebrow { margin: 0 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .15em; }
 h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.04em; }
@@ -130,7 +130,7 @@ h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1; letter-spacin
 .project-list { border-top: 2px solid #000; }
 .project-list__header, .project-row { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(90px, .6fr) minmax(120px, 1fr) 130px 100px; gap: 20px; align-items: center; }
 .project-list__header { min-height: 45px; border-bottom: 1px solid #000; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.project-row { min-height: 60px; padding: 8px 0; border-bottom: 1px solid #000; font-size: 14px; }
+.project-row { min-height: 60px; padding: 8px 0; border-bottom: 1px solid #000; font-size: 14px; overflow-wrap: anywhere; }
 .project-row > span[data-label="專案期間"] { white-space: nowrap; }
 .project-row__title { width: fit-content; color: #000; font-size: 17px; font-weight: 650; text-decoration: none; }
 .project-row__title:hover, .project-row__title:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
@@ -140,10 +140,15 @@ h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1; letter-spacin
 .project-row__status { display: grid; justify-items: start; gap: 4px; font-size: 14px; }
 .project-row__status small { color: #777; font-size: 14px; }
 .project-list__empty { margin: 0; padding: 24px 0; border-bottom: 1px solid #000; color: #555; }
-@media (max-width: 840px) {
+@container (max-width: 740px) {
+  .project-list { display: grid; gap: 10px; border-top: 0; }
   .project-list__header { display: none; }
-  .project-row { grid-template-columns: 1fr; gap: 6px; padding: 14px 0; }
-  .project-row > span::before { content: attr(data-label) " — "; color: #777; }
+  .project-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px 14px; padding: 14px; border: 1px solid #ddd; border-radius: 10px; }
+  .project-name-cell { grid-column: 1 / -1; }
+  .project-row__title { min-height: 44px; display: inline-flex; align-items: center; }
+  .project-row > span { display: grid; gap: 4px; }
+  .project-row > span::before { content: attr(data-label); color: #666; }
+  .project-row > span[data-label="專案期間"] { white-space: normal; }
 }
 @media (max-width: 600px) { .projects__intro { align-items: stretch; flex-direction: column; } }
 </style>

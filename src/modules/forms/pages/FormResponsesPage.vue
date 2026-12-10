@@ -552,12 +552,18 @@ h1, h2, p { margin-top: 0; }
 .answer-item dd { margin: 0; color: #292631; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
 .empty-answers { padding-top: 24px; color: #817b88; font-size: 14px; }
 @media (max-width: 720px) {
-  .responses-topbar { padding: 0 18px; }
+  .responses-topbar { gap: 12px; min-height: 56px; padding: 0 16px; }
   .responses-main { width: min(100% - 28px, 560px); padding-top: 24px; }
-  .responses-layout { grid-template-columns: 1fr; }
+  .view-switch { display: flex; width: 100%; }
+  .view-switch button { flex: 1; min-height: 44px; }
+  .responses-layout { grid-template-columns: minmax(0, 1fr); }
   .response-list__entries { max-height: 230px; }
-  .response-detail { padding: 24px 20px; }
-  .choice-summary { grid-template-columns: 1fr; }
+  .response-detail { padding: 20px 16px; }
+  .block-summary > header, .question-summary { padding: 18px 16px; }
+  .outcome-heading { align-items: start; flex-direction: column; gap: 8px; }
+  .assessment-badge, .raw-answer-list li, .block-summary h2, .question-summary__heading h3,
+  .pie-legend__row > span, .answer-block h3, .answer-item dt { overflow-wrap: anywhere; }
+  .choice-summary { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pie-chart { width: 160px; margin: 0 auto; }
 }
 </style>

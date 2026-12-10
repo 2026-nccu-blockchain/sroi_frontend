@@ -10,6 +10,21 @@ import { confirmLeaveCurrentPage } from "@/shared/composables/useUnsavedChanges"
 
 const router = useRouter();
 const { user, logout } = useAuth();
+const mobileMenuOpen = ref(false);
+const mobileMenuButton = ref<HTMLButtonElement | null>(null);
+
+watch(() => router.currentRoute.value.fullPath, () => { mobileMenuOpen.value = false; });
+
+const closeMobileMenu = (returnFocus = false): void => {
+  if (!mobileMenuOpen.value) return;
+  mobileMenuOpen.value = false;
+  if (returnFocus) mobileMenuButton.value?.focus();
+};
+
+const closeMenuWhenFocusLeaves = (event: FocusEvent): void => {
+  const sidebar = event.currentTarget as HTMLElement;
+  if (!sidebar.contains(event.relatedTarget as Node | null)) closeMobileMenu();
+};
 
 const canUseWorkspace = computed(() => WORKSPACE_ROLES.includes(user.value?.role ?? ""));
 const isAdmin = computed(() => ADMIN_ROLES.includes(user.value?.role ?? ""));
@@ -56,7 +71,26 @@ const handleLogout = async (): Promise<void> => {
 
 <template>
   <div class="layout" :class="{ 'layout--collapsed': sidebarCollapsed }">
-    <aside class="sidebar">
+    <aside
+      class="sidebar"
+      :class="{ 'sidebar--menu-open': mobileMenuOpen }"
+      @keydown.esc="closeMobileMenu(true)"
+      @focusout="closeMenuWhenFocusLeaves"
+    >
+      <div class="mobile-header">
+        <RouterLink class="sidebar__brand" to="/">SROI</RouterLink>
+        <button
+          ref="mobileMenuButton"
+          class="mobile-header__toggle"
+          type="button"
+          aria-controls="main-sidebar-panel"
+          :aria-expanded="mobileMenuOpen"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <span aria-hidden="true">{{ mobileMenuOpen ? "×" : "☰" }}</span>
+          {{ mobileMenuOpen ? "關閉選單" : "選單" }}
+        </button>
+      </div>
       <button
         class="sidebar__toggle"
         type="button"
@@ -307,6 +341,7 @@ const handleLogout = async (): Promise<void> => {
 }
 
 .layout__content {
+  min-width: 0;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
@@ -314,76 +349,73 @@ const handleLogout = async (): Promise<void> => {
   padding: 30px clamp(20px, 5vw, 72px) clamp(40px, 7vw, 88px);
 }
 
+.mobile-header { display: none; }
+
 @media (max-width: 720px) {
-  .layout {
-    display: block;
-  }
+  .layout { display: block; }
+  .layout__content { padding: 22px 16px 48px; }
 
   .sidebar {
-    position: static;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 24px;
+    position: sticky;
+    z-index: 30;
     height: auto;
     overflow: visible;
-    padding: 20px;
     border-right: 0;
-    border-bottom: 1px solid #000;
+    border-bottom: 1px solid #ddd;
   }
 
-  /* 手機版是頂部橫列，不提供收合 */
-  .sidebar__toggle {
-    display: none;
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 60px;
+    padding: 8px 16px;
   }
 
-  .sidebar__panel,
-  .layout--collapsed .sidebar__panel {
-    display: contents;
+  .mobile-header .sidebar__brand { margin: 0; }
+
+  .mobile-header__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #fff;
+    color: #111;
+    font-weight: 650;
+  }
+
+  .mobile-header__toggle span { font-size: 18px; line-height: 1; }
+  .sidebar__toggle, .sidebar__panel, .sidebar__panel .sidebar__brand { display: none; }
+
+  .sidebar--menu-open .sidebar__panel {
+    position: absolute;
+    inset: 100% 0 auto auto;
+    display: flex;
+    width: min(100%, 360px);
+    height: auto;
+    max-height: calc(100dvh - 68px);
+    padding: 18px 16px;
+    border: 1px solid #ddd;
+    border-radius: 0 0 12px 12px;
+    background: #fff;
+    box-shadow: 0 12px 28px #0002;
     opacity: 1;
     visibility: visible;
   }
 
-  .sidebar__panel > div:first-child,
-  .sidebar__group {
-    display: contents;
-  }
-
-  .sidebar__brand {
-    margin: 0;
-  }
-
-  /*
-   * 連結太多放不下時可以左右滑動；用第一個連結的 margin-left: auto 靠右，
-   * 不用 justify-content: flex-end，否則溢出時最左邊的連結會被切掉、滑不到
-   */
-  .sidebar__nav {
+  .sidebar__nav { gap: 14px; }
+  .sidebar__account { margin-top: 16px; border-top-color: #ddd; }
+  .sidebar__link, .sidebar__user, .sidebar__auth-action {
     display: flex;
-    gap: 18px;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .sidebar__nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sidebar__nav > :first-child .sidebar__link:first-of-type {
-    margin-left: auto;
-  }
-
-  .sidebar__label,
-  .sidebar__account {
-    display: none;
-  }
-
-  .sidebar__link {
-    flex: none;
-    width: auto;
-    min-height: 32px;
+    align-items: center;
+    min-height: 44px;
     margin: 0;
-    padding: 0 8px;
+    border-radius: 6px;
   }
+
+  .sidebar__auth-action { padding: 0 12px; border: 1px solid #ddd; }
 }
 </style>

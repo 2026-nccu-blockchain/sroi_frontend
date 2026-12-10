@@ -17,6 +17,7 @@ import { useAuth } from "@/modules/auth/composables/useAuth";
 import { PROJECT_REVIEWER_ROLES } from "@/modules/auth/constants";
 import { useDeleteConfirm } from "@/shared/composables/useDeleteConfirm";
 import DeleteConfirmDialog from "@/shared/components/DeleteConfirmDialog.vue";
+import { formatDecimal } from "@/shared/utils/format";
 
 const { deleteDialog, askDelete, answerDelete } = useDeleteConfirm();
 const { user } = useAuth();
@@ -134,9 +135,6 @@ async function deleteProxy(item: FinancialProxy) {
     deletingId.value = null;
   }
 }
-function formatValue(value: string) {
-  return new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 4 }).format(Number(value));
-}
 </script>
 
 <template>
@@ -171,12 +169,12 @@ function formatValue(value: string) {
     <p v-if="error" class="error-message" role="alert">{{ error }}</p>
 
     <div class="table-wrapper">
-      <table>
+      <table role="table">
         <thead>
           <tr>
             <th>名稱</th>
             <th>原幣金額</th>
-            <th>預設月平均匯率</th>
+            <th>匯率年月／月平均匯率</th>
             <th>備註</th>
             <th v-if="tab !== 'catalog'">狀態</th>
             <th v-if="tab !== 'catalog'" class="actions-heading">操作</th>
@@ -186,15 +184,18 @@ function formatValue(value: string) {
         <tbody>
           <tr v-for="item in filteredProxies" :key="item.proxy_id">
             <td class="name-cell">{{ item.name }}</td>
-            <td class="value-cell">{{ item.currency }} {{ formatValue(item.value) }}</td>
-            <td>
-              <template v-if="item.default_exchange_rate_month && item.default_exchange_rate">
-                {{ item.default_exchange_rate_month }} · {{ formatExchangeRate(item.default_exchange_rate) }} TWD
-              </template>
-              <template v-else>—</template>
+            <td class="value-cell" data-label="原幣金額"><span>{{ item.currency }} {{ formatDecimal(item.value) }}</span></td>
+            <td data-label="匯率年月">
+              <span v-if="item.currency !== 'TWD'">
+                {{ item.default_exchange_rate_month || "—" }}
+                <template v-if="item.default_exchange_rate">
+                  · {{ formatExchangeRate(item.default_exchange_rate) }} TWD
+                </template>
+              </span>
+              <span v-else>—</span>
             </td>
-            <td class="note-cell">{{ item.note || "—" }}</td>
-            <td v-if="tab !== 'catalog'"><span class="review-status" :data-status="item.review_status">{{ proxyReviewLabels[item.review_status] }}</span></td>
+            <td class="note-cell" data-label="備註"><span>{{ item.note || "—" }}</span></td>
+            <td v-if="tab !== 'catalog'" data-label="狀態"><span class="review-status" :data-status="item.review_status">{{ proxyReviewLabels[item.review_status] }}</span></td>
             <td v-if="tab !== 'catalog'" class="actions-cell">
               <template v-if="tab === 'review'">
                 <button type="button" class="text-button" :disabled="reviewingId !== null" @click="decide(item, true)">通過</button>
@@ -396,18 +397,24 @@ tbody tr:last-child td {
 .review-status[data-status="rejected"] { background: #f7e9e9; color: #882e2e; }
 
 @media (max-width: 600px) {
-  .toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .primary-button {
-    width: 100%;
-  }
-
-  .form-actions .primary-button {
-    width: auto;
-  }
+  .toolbar { align-items: stretch; flex-direction: column; gap: 10px; }
+  .toolbar-actions .primary-button { flex: 1; }
+  .toolbar-actions button, .review-tabs button { min-height: 44px; }
+  .search-bar input { min-width: 0; font-size: 16px; }
+  .search-bar span { flex: none; }
+  .table-wrapper { overflow: visible; border: 0; }
+  table { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  tbody { display: grid; gap: 10px; }
+  tbody tr { display: grid; gap: 8px; padding: 14px; border: 1px solid #ddd; border-radius: 9px; }
+  td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  td[data-label] { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; align-items: start; }
+  td[data-label]::before { content: attr(data-label); color: #666; }
+  .name-cell { padding-bottom: 7px; border-bottom: 1px solid #eee; font-size: 16px; }
+  .review-status { justify-self: start; }
+  .actions-cell { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .actions-cell button { min-height: 44px; }
+  .empty-state { padding: 14px 0; }
 }
 </style>
 

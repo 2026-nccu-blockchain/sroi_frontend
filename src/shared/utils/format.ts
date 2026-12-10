@@ -8,6 +8,10 @@ export const titleCase = (value: string): string => {
 export const formatFileSize = (size: number): string =>
   size >= 1024 * 1024 ? `${(size / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(size / 1024)} KB`;
 
+const decimalFormatter = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 3 });
+
+export const formatDecimal = (value: number | string): string => decimalFormatter.format(Number(value));
+
 // 列表欄位統一的最大字數
 export const LIST_TEXT_MAX = 10;
 

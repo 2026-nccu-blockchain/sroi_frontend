@@ -29,6 +29,7 @@ import { useFormStore } from "@/modules/forms/store/form.store";
 import { getProject } from "@/modules/workspace/api/workspace.api";
 import { isProjectClosed } from "@/modules/workspace/constants";
 import { useProjectStore } from "@/modules/workspace/store/project.store";
+import sharedStyles from "@/shared/styles/main.scss?inline";
 import type { GroupRole } from "@/modules/workspace/types/workspace.types";
 import { HttpError } from "@/shared/api/http";
 
@@ -623,6 +624,7 @@ const previewForm = async (): Promise<void> => {
     previewWindow.document.write(`<!doctype html>
 <html lang="zh-Hant"><head><meta charset="UTF-8"><title>${esc(formTitle.value)}｜預覽</title>
 <style>
+${sharedStyles}
 body{margin:0;background:#f7f5fa;color:#292631;font-family:Inter,"Noto Sans TC",sans-serif}
 main{width:min(760px,calc(100% - 32px));margin:36px auto 70px}
 header,.block{background:#fff;border:1px solid #e8e3eb;border-radius:14px;padding:28px 32px;margin-bottom:16px}
@@ -1266,60 +1268,62 @@ onMounted(() => void initializeForm());
 
 <template>
   <div class="builder-shell">
-    <header class="topbar">
-      <div class="topbar__left">
-        <button class="icon-button icon-button--back" type="button" aria-label="返回" @click="goBack">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-        </button>
-        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="document-meta">
-          <input v-model="formTitle" class="document-meta__title" aria-label="表單名稱" :readonly="readOnly" @input="touch" />
-          <span class="document-meta__status" :class="{ 'document-meta__status--error': saveError }">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.6 4.6 0 0 1-.4-9.2A6 6 0 0 1 18.1 8a4 4 0 0 1-.1 8H7Z" /><path d="m9.5 13 1.7 1.7 3.5-4" /></svg>
-            {{ readOnly ? "僅供檢視" : (saveError || (initializing ? "載入中…" : saving ? "儲存中…" : saved ? "已儲存" : "尚未儲存")) }}
-          </span>
+    <div class="builder-toolbar">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="icon-button icon-button--back" type="button" aria-label="返回" @click="goBack">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="document-meta">
+            <input v-model="formTitle" class="document-meta__title" aria-label="表單名稱" :readonly="readOnly" @input="touch" />
+            <span class="document-meta__status" :class="{ 'document-meta__status--error': saveError }">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.6 4.6 0 0 1-.4-9.2A6 6 0 0 1 18.1 8a4 4 0 0 1-.1 8H7Z" /><path d="m9.5 13 1.7 1.7 3.5-4" /></svg>
+              {{ readOnly ? "僅供檢視" : (saveError || (initializing ? "載入中…" : saving ? "儲存中…" : saved ? "已儲存" : "尚未儲存")) }}
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div class="topbar__actions">
+        <div class="topbar__actions">
 
-        <button
-          v-if="!readOnly"
-          type="button"
-          class="sync-outcomes-button"
-          :class="{ 'sync-outcomes-button--loading': syncingOutcomes }"
-          :disabled="initializing || saving || syncingOutcomes"
-          aria-label="同步專案成果"
-          :title="syncingOutcomes ? '正在同步專案成果' : '同步專案成果'"
-          @click="syncOutcomes"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 7v5h-5" />
-            <path d="M4 17v-5h5" />
-            <path d="M6.1 8.1A7 7 0 0 1 18.8 10L20 12" />
-            <path d="M17.9 15.9A7 7 0 0 1 5.2 14L4 12" />
-          </svg>
-        </button>
+          <button
+            v-if="!readOnly"
+            type="button"
+            class="sync-outcomes-button"
+            :class="{ 'sync-outcomes-button--loading': syncingOutcomes }"
+            :disabled="initializing || saving || syncingOutcomes"
+            aria-label="同步專案成果"
+            :title="syncingOutcomes ? '正在同步專案成果' : '同步專案成果'"
+            @click="syncOutcomes"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 7v5h-5" />
+              <path d="M4 17v-5h5" />
+              <path d="M6.1 8.1A7 7 0 0 1 18.8 10L20 12" />
+              <path d="M17.9 15.9A7 7 0 0 1 5.2 14L4 12" />
+            </svg>
+          </button>
 
-        <button type="button" class="worksheet-export-btn" @click="exportWorksheet">匯出學習單</button>
+          <button type="button" class="worksheet-export-btn" @click="exportWorksheet">匯出學習單</button>
 
-        <button v-if="!readOnly" class="publish-button" type="button" :disabled="initializing || saving || publishing" @click="openPublishDialog">
-          {{ formStatus === "published" ? "重新發布" : "發布" }}
-        </button>
-        <RouterLink
-          class="avatar-button"
-          to="/profile"
-          :aria-label="`前往 ${user?.name || user?.email || '使用者'} 的個人資料`"
-          :title="toFullEmail(user?.email) || '個人資料'"
-        >{{ userInitial }}</RouterLink>
-      </div>
-    </header>
+          <button v-if="!readOnly" class="publish-button" type="button" :disabled="initializing || saving || publishing" @click="openPublishDialog">
+            {{ formStatus === "published" ? "重新發布" : "發布" }}
+          </button>
+          <RouterLink
+            class="avatar-button"
+            to="/profile"
+            :aria-label="`前往 ${user?.name || user?.email || '使用者'} 的個人資料`"
+            :title="toFullEmail(user?.email) || '個人資料'"
+          >{{ userInitial }}</RouterLink>
+        </div>
+      </header>
 
-    <nav class="tabs" aria-label="表單功能">
+      <nav class="tabs" aria-label="表單功能">
 
-      <button class="tabs__item tabs__item--active" type="button">問題</button>
-      <button v-if="canViewResponses" class="tabs__item" type="button" @click="openResponses">回覆</button>
-    </nav>
+        <button class="tabs__item tabs__item--active" type="button">問題</button>
+        <button v-if="canViewResponses" class="tabs__item" type="button" @click="openResponses">回覆</button>
+      </nav>
+    </div>
 
     <main class="workspace">
       <div class="form-canvas">
@@ -1694,10 +1698,13 @@ select { font: inherit; }
 
 svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 
-.topbar {
+.builder-toolbar {
   position: sticky;
   z-index: 20;
   top: 0;
+}
+
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1773,9 +1780,6 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
 .avatar-button:hover { border-color: #765292; background: #e8d9ef; }
 
 .tabs {
-  position: sticky;
-  z-index: 19;
-  top: 72px;
   display: flex;
   justify-content: center;
   height: 48px;
@@ -1988,20 +1992,30 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
 
 @media (max-width: 840px) {
   .topbar { padding: 0 14px; }
-  .icon-button--back { display: none; }
   .document-meta__status { display: none; }
   .workspace { width: min(700px, calc(100% - 28px)); padding-right: 0; }
   .mobile-add { display: block; width: 100%; height: 48px; border: 1px dashed #bcaac8; border-radius: 10px; background: #fdfcff; color: #6c4788; font-size: 14px; font-weight: 650; }
 }
 
 @media (max-width: 600px) {
-  .topbar { height: 64px; }
-  .tabs { top: 64px; }
-  .hide-mobile, .avatar-button { display: none; }
-  .brand-mark { width: 34px; height: 34px; }
-  .document-meta__title { width: 150px; }
-  .publish-button { padding: 0 13px; }
+  .topbar { display: grid; height: auto; gap: 6px; padding: 8px 12px; }
+  .topbar__left, .topbar__actions, .document-meta { min-width: 0; }
+  .topbar__left { gap: 8px; }
+  .topbar__actions { flex-wrap: wrap; gap: 6px; }
+  .hide-mobile, .brand-mark { display: none; }
+  .document-meta { flex: 1; margin: 0; }
+  .document-meta__title { width: 100%; font-size: 16px; }
+  .icon-button--back, .topbar__actions .avatar-button, .topbar__actions .sync-outcomes-button { width: 44px; height: 44px; flex: none; }
+  .topbar__actions .avatar-button { margin-left: auto; }
+  .topbar__actions .publish-button, .topbar__actions .worksheet-export-btn { min-height: 44px; margin: 0; padding: 0 10px; }
+  .tabs { height: 44px; gap: 16px; }
+  .tabs__item { min-width: 80px; }
   .workspace { padding-top: 18px; }
+  .outcome-index__heading { align-items: start; flex-direction: column; gap: 6px; }
+  .outcome-index__item { max-width: 100%; }
+  .outcome-index__jump { min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
+  .outcome-index__jump span { flex: none; }
+  .block-editor { scroll-margin-top: 165px; }
   .form-heading { padding: 28px 22px 22px; }
   .consent-editor__header { align-items: stretch; flex-direction: column; }
   .consent-editor__header button { align-self: flex-start; }
@@ -2009,11 +2023,24 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
   .consent-field--wide { grid-column: auto; }
   .question-card { padding: 29px 20px 0; }
   .question-card__top { grid-template-columns: 1fr; gap: 14px; }
+  .question-card__footer { flex-wrap: wrap; }
   .type-select { width: 100%; }
   .answer-area { padding-left: 2px; }
+  .scale-preview { flex-wrap: wrap; gap: 8px; }
+  .scale-preview__label { flex-basis: 100%; max-width: none; }
   .text-preview--short { width: 80%; }
   .respondent-block-reminder { align-items: stretch; flex-direction: column; }
   .system-email-field { grid-template-columns: 1fr; }
+  .share-link { scroll-margin-top: 165px; }
+  .share-link__actions button, .share-link__actions a { min-height: 44px; }
+}
+
+@media (hover: none) {
+  .outcome-index__remove, .remove-option { opacity: 1; transform: none; }
+}
+
+@media (max-width: 720px) and (max-height: 520px) {
+  .builder-toolbar { position: static; }
 }
 
 .question-type-backdrop { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(37, 25, 44, .28); backdrop-filter: blur(2px); }
@@ -2024,7 +2051,7 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
 .question-type-menu button span { width: 20px; color: #765292; text-align: center; }
 .question-type-menu .question-type-menu__cancel { justify-content: center !important; margin-top: 6px; border-top: 1px solid #eee8f1 !important; border-radius: 0 !important; color: #7e7582 !important; }
 .publish-dialog-backdrop { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(37, 25, 44, .38); backdrop-filter: blur(3px); }
-.publish-dialog { width: min(520px, 100%); overflow: hidden; border: 1px solid #e3dbe8; border-radius: 16px; background: #fff; box-shadow: 0 22px 70px rgba(48, 32, 58, .25); }
+.publish-dialog { width: min(520px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; border: 1px solid #e3dbe8; border-radius: 16px; background: #fff; box-shadow: 0 22px 70px rgba(48, 32, 58, .25); }
 .publish-dialog header { padding: 28px 30px 20px; }
 .publish-dialog header p { margin: 0 0 8px; color: #765292; font-size: 14px; font-weight: 750; letter-spacing: .14em; }
 .publish-dialog h2 { margin: 0 0 10px; color: #332c38; font-size: 18px; line-height: 1.45; }
