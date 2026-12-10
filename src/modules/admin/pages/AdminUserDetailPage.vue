@@ -319,7 +319,7 @@ const handleReject = async (): Promise<void> => {
 
 .user-detail__back {
   justify-self: start;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -338,10 +338,6 @@ const handleReject = async (): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 h2 {
@@ -352,20 +348,21 @@ h2 {
 
 .user-detail__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .user-detail__result {
+  border-radius: var(--ui-radius);
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   font-weight: 700;
 }
 
 .info {
   margin: 0;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 .info__row {
@@ -373,11 +370,11 @@ h2 {
   grid-template-columns: 96px 1fr;
   gap: 16px;
   padding: 10px 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .info dt {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -389,10 +386,11 @@ h2 {
 }
 
 .review {
+  border-radius: var(--ui-radius);
   display: grid;
   gap: 18px;
   padding: 20px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
 }
 
 
@@ -402,13 +400,14 @@ h2 {
 
 
 .review__file {
+  border-radius: var(--ui-radius);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid #d8d8d8;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -420,12 +419,12 @@ h2 {
 }
 
 .review__reason strong {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .review__reason textarea {
   padding: 10px 12px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font: inherit;
   font-size: 14px;
   line-height: 1.6;
@@ -450,9 +449,9 @@ h2 {
   justify-content: center;
   min-height: 38px;
   padding: 8px 20px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -460,22 +459,22 @@ h2 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button--danger {
-  border-color: #c00;
-  color: #c00;
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 .button--danger:hover:not(:disabled) {
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
 }
 
@@ -485,7 +484,7 @@ h2 {
 }
 
 .expired {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .extend {
@@ -496,9 +495,9 @@ h2 {
 
 .extend__select {
   min-width: 140px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 8px 10px;
-  background: #fff;
+  background: var(--ui-panel);
   font: inherit;
   font-size: 14px;
 }
@@ -506,7 +505,7 @@ h2 {
 .muted {
   margin: 0;
   font-weight: 400;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

@@ -498,10 +498,6 @@ const handleRowAction = async (years?: number): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .admin-users__actions {
@@ -511,7 +507,7 @@ h1 {
 
 .admin-users__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .tab-bar {
@@ -521,10 +517,10 @@ h1 {
 }
 
 .tab-bar__item {
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 8px 16px;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -532,7 +528,7 @@ h1 {
 }
 
 .tab-bar__item--active {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
@@ -540,23 +536,24 @@ h1 {
 
 
 .admin-users__message {
+  border-radius: var(--ui-radius);
   margin: 0;
   padding: 12px 16px;
   border: 1px solid #87aa8c;
-  background: #f4faf5;
-  color: #286133;
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
   font-size: 14px;
   line-height: 1.6;
 }
 
 .admin-users__message--error {
-  border-color: #bd7676;
-  background: #fdf4f4;
-  color: #8c2020;
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
 }
 
 .invitations {
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 /* 固定高度：按鈕固定在右邊，不會因為空間不夠掉到下一行 */
@@ -567,7 +564,7 @@ h1 {
   gap: 16px;
   height: 54px;
   padding: 6px 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .invitation__info {
@@ -586,7 +583,7 @@ h1 {
 }
 
 .invitation__expired {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .invitation__actions {
@@ -596,7 +593,7 @@ h1 {
 }
 
 .muted {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -606,9 +603,9 @@ h1 {
   justify-content: center;
   min-height: 38px;
   padding: 8px 16px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -616,22 +613,22 @@ h1 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button--danger {
-  border-color: #c00;
-  color: #c00;
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 .button--danger:hover {
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
 }
 
@@ -642,9 +639,9 @@ h1 {
 
 .button:disabled,
 .button:disabled:hover {
-  border-color: #bbb;
-  background: #fff;
-  color: #bbb;
+  border-color: var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text-muted);
   cursor: not-allowed;
 }
 </style>

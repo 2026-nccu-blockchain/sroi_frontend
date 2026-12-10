@@ -8,7 +8,7 @@ const goBack = (): void => {
   if (window.history.state?.back) {
     router.back();
   } else {
-    router.push({ name: "dashboard" });
+    router.push({ name: "home" });
   }
 };
 </script>
@@ -19,7 +19,7 @@ const goBack = (): void => {
     <h1>找不到這個頁面</h1>
     <p class="not-found__message">網址可能輸入錯誤，或頁面已被移除。</p>
     <div class="not-found__actions">
-      <RouterLink class="not-found__button not-found__button--primary" :to="{ name: 'dashboard' }">回首頁</RouterLink>
+      <RouterLink class="not-found__button not-found__button--primary" :to="{ name: 'home' }">回首頁</RouterLink>
       <button class="not-found__button" type="button" @click="goBack">回上一頁</button>
     </div>
   </section>
@@ -44,13 +44,11 @@ const goBack = (): void => {
 
 h1 {
   margin: 0;
-  font-size: 26px;
-  letter-spacing: -0.04em;
 }
 
 .not-found__message {
   margin: 0;
-  color: #5f5f5f;
+  color: var(--ui-text-muted);
 }
 
 .not-found__actions {
@@ -63,20 +61,20 @@ h1 {
 
 .not-found__button {
   padding: 10px 18px;
-  border: 1px solid #000;
-  border-radius: 6px;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font-size: 14px;
   text-decoration: none;
 }
 
 .not-found__button:hover {
-  background: #f2f2f2;
+  background: var(--ui-subtle);
 }
 
 .not-found__button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 

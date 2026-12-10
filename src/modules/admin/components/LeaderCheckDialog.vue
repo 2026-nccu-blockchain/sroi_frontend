@@ -132,7 +132,7 @@ const cancel = (): void => {
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 14px 16px;
   width: min(460px, calc(100vw - 72px));
-  color: #161616;
+  color: var(--ui-text);
 }
 
 .leader-check__icon {
@@ -141,8 +141,8 @@ const cancel = (): void => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #fdeaea;
-  color: #c00;
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
   font-size: 22px;
   font-weight: 800;
 }
@@ -155,7 +155,7 @@ const cancel = (): void => {
 
 h2 {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
   font-size: 18px;
 }
 
@@ -167,7 +167,7 @@ p {
 }
 
 .leader-check__muted {
-  color: #666;
+  color: var(--ui-text-muted);
 }
 
 /* 群組多的時候在清單裡捲動，按鈕維持在視窗內 */
@@ -182,18 +182,19 @@ p {
 }
 
 .leader-check__group {
+  border-radius: var(--ui-radius);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   padding: 8px 10px;
   font-size: 14px;
 }
 
 .leader-check__group--only {
-  border-color: #e3a5a5;
-  background: #fdf4f4;
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
 }
 
 .leader-check__group-title {
@@ -209,13 +210,13 @@ p {
 }
 
 .leader-check__group--only .leader-check__group-note {
-  color: #c00;
+  color: var(--ui-danger);
   font-weight: 700;
 }
 
 .leader-check__link {
   margin-left: 6px;
-  color: #000;
+  color: var(--ui-text);
   font-weight: 400;
   text-underline-offset: 3px;
 }
@@ -228,7 +229,7 @@ p {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
   font-size: 14px;
   font-weight: 800;
@@ -236,13 +237,14 @@ p {
 }
 
 .leader-check__alert {
+  border-radius: var(--ui-radius);
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  border: 1px solid #bd7676;
+  border: 1px solid var(--ui-danger-border);
   padding: 10px 12px;
-  background: #fdf4f4;
-  color: #8c2020;
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
 }
 
 .leader-check__alert .button {
@@ -258,10 +260,10 @@ p {
 
 .button {
   min-height: 40px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 8px 18px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -274,13 +276,13 @@ p {
 }
 
 .button--danger {
-  border-color: #c00;
-  background: #c00;
+  border-color: var(--ui-danger);
+  background: var(--ui-danger);
   color: #fff;
 }
 
 .button--danger:hover {
-  background: #a00;
+  background: var(--ui-danger);
 }
 
 .button:disabled {

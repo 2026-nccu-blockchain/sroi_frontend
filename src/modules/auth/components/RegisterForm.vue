@@ -360,11 +360,7 @@ p {
   margin: 0;
 }
 
-h1 {
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
+
 
 .register-form__body {
   display: grid;
@@ -374,7 +370,7 @@ h1 {
 .register-form__kinds {
   display: flex;
   gap: 24px;
-  box-shadow: inset 0 -1px 0 #000;
+  box-shadow: inset 0 -1px 0 var(--ui-accent);
 }
 
 .register-form .register-form__kind {
@@ -383,18 +379,18 @@ h1 {
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 15px;
 }
 
 .register-form .register-form__kind:hover:not(:disabled) {
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
 }
 
 .register-form .register-form__kind--active {
-  border-bottom-color: #000;
-  color: #000;
+  border-bottom-color: var(--ui-border);
+  color: var(--ui-text);
 }
 
 .register-form__steps {
@@ -404,19 +400,19 @@ h1 {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  color: #8a8a8a;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
 .register-form__step--active {
-  color: #000;
+  color: var(--ui-text);
   font-weight: 700;
 }
 
 .register-form__info {
   font-size: 14px;
   line-height: 1.6;
-  color: #5f5f5f;
+  color: var(--ui-text-muted);
 }
 
 label {
@@ -430,10 +426,10 @@ input {
   width: 100%;
   padding: 5px 0;
   border: 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
   border-radius: 0;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font: inherit;
   outline: none;
 }
@@ -446,7 +442,7 @@ input:focus {
 .register-form__email {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .register-form__password:focus-within,
@@ -464,7 +460,7 @@ input:focus {
 /* 信箱後綴：粗體加大，讓使用者清楚只要輸入 @ 前面的部分 */
 .register-form__domain {
   padding-left: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
@@ -489,7 +485,7 @@ input:focus {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 400;
   text-decoration: underline;
@@ -509,7 +505,7 @@ input:focus {
   border: 0;
   padding: 0 0 0 12px;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -526,14 +522,14 @@ input:focus {
   margin: 0;
   font-size: 14px;
   font-weight: 400;
-  color: #ff0000;
+  color: var(--ui-danger);
 }
 
 button {
   min-height: 30px;
   padding: 10px 20px;
-  border: 1px solid #000;
-  background: #000;
+  border: 1px solid var(--ui-action);
+  background: var(--ui-action);
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -541,8 +537,8 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 button:disabled {
@@ -551,15 +547,16 @@ button:disabled {
 }
 
 .register-form__error {
+  border-radius: var(--ui-radius);
   padding: 14px;
-  border: 2px solid #ff0000;
+  border: 2px solid var(--ui-danger);
   font-size: 14px;
-  color: #ff0000;
+  color: var(--ui-danger);
 }
 
 .register-form__back {
   justify-self: center;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   text-underline-offset: 4px;
 }

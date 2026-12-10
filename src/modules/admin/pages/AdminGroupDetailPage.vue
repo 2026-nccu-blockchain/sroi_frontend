@@ -220,7 +220,7 @@ const handleSubmit = async (): Promise<void> => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -237,13 +237,14 @@ const handleSubmit = async (): Promise<void> => {
 }
 
 .settings-link {
+  border-radius: var(--ui-radius);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 38px;
   padding: 8px 14px;
-  border: 1px solid #000;
-  background: #000;
+  border: 1px solid var(--ui-action);
+  background: var(--ui-action);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -251,28 +252,30 @@ const handleSubmit = async (): Promise<void> => {
 }
 
 .settings-link:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .result {
+  border-radius: var(--ui-radius);
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   font-weight: 700;
 }
 
 .review {
+  border-radius: var(--ui-radius);
   display: grid;
   gap: 16px;
   padding: 20px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
 }
 
 .review h2 {
@@ -290,9 +293,9 @@ const handleSubmit = async (): Promise<void> => {
 .submit {
   min-height: 42px;
   padding: 8px 20px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -300,17 +303,17 @@ const handleSubmit = async (): Promise<void> => {
 }
 
 .choice--selected {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .choice--danger {
-  border-color: #c00;
-  color: #c00;
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 .choice--danger.choice--selected {
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
 }
 
@@ -321,12 +324,12 @@ const handleSubmit = async (): Promise<void> => {
 }
 
 .review__reason strong {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .review__reason textarea {
   padding: 10px 12px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font: inherit;
   font-size: 14px;
   line-height: 1.6;
@@ -339,7 +342,7 @@ const handleSubmit = async (): Promise<void> => {
 }
 
 .submit {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 

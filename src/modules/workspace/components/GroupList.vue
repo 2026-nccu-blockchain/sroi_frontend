@@ -69,8 +69,6 @@ const matches = (group: Group): boolean => {
 
 const showReason = computed(() => activeTab.value === "unverified");
 const showAction = computed(() => props.deletableBuckets.includes(activeTab.value));
-// 群組名稱、組長、描述、期間固定四欄，不同意分頁再加原因欄
-const dataColumns = computed(() => 4 + Number(showReason.value));
 
 const rows = computed(() =>
   props.groups[activeTab.value]
@@ -95,13 +93,13 @@ const leaderSummary = (group: Group): string => {
 </script>
 
 <template>
-  <section class="groups">
-    <div class="groups__intro">
+  <section class="groups list-page">
+    <div class="groups__intro list-intro">
       <div>
-        <p class="groups__eyebrow">{{ eyebrow }}</p>
-        <h1>{{ title }}</h1>
+        <p class="groups__eyebrow list-context">{{ eyebrow }}</p>
+        <h1 class="list-title">{{ title }}</h1>
       </div>
-      <RouterLink v-if="canCreate" class="button button--primary" to="/workspace/groups/new">
+      <RouterLink v-if="canCreate" class="list-create" to="/workspace/groups/new">
         <span>＋</span> 新增群組
       </RouterLink>
     </div>
@@ -123,286 +121,65 @@ const leaderSummary = (group: Group): string => {
     </div>
 
     <form class="search-bar" role="search" :aria-label="`搜尋${title}`" @submit.prevent="handleSearch">
-      <input v-model="draft.name" class="search-bar__input" type="text" placeholder="群組名稱" aria-label="群組名稱" />
-      <input v-model="draft.leader" class="search-bar__input" type="text" placeholder="組長名稱" aria-label="組長名稱" />
+      <input v-model="draft.name" class="search-bar__input list-input" type="text" placeholder="群組名稱" aria-label="群組名稱" />
+      <input v-model="draft.leader" class="search-bar__input list-input" type="text" placeholder="組長名稱" aria-label="組長名稱" />
       <DateConditionFilter v-model="draftDates" type="date" />
-      <button class="search-bar__submit" type="submit">搜尋</button>
+      <button class="search-bar__submit list-search" type="submit">搜尋</button>
     </form>
 
     <div
-      class="group-list"
+      class="group-list record-list"
       :class="{ 'group-list--with-reason': showReason, 'group-list--with-action': showAction }"
-      :style="{ '--data-columns': dataColumns }"
     >
-      <div class="group-list__header" aria-hidden="true">
+      <div class="group-list__header record-head" aria-hidden="true">
         <span>群組名稱</span>
         <span>組長</span>
         <span>群組描述</span>
         <span v-if="showReason">不同意原因</span>
         <span class="group-list__period">期間</span>
-        <span v-if="showAction" />
+        <span v-if="showAction" class="record-action-head">操作</span>
       </div>
 
-      <article v-for="{ group, to } in rows" :key="group.group_id" class="group-row">
-        <RouterLink v-if="to" class="group-row__title" :to="to" :title="fullTextTitle(group.title)">
-          {{ truncateText(group.title) }}
-        </RouterLink>
-        <span v-else class="group-row__title group-row__title--static" :title="fullTextTitle(group.title)">
-          {{ truncateText(group.title) }}
-        </span>
-        <span data-label="組長" class="group-row__leaders" :title="leaderNames(group)">{{ leaderSummary(group) }}</span>
-        <span data-label="群組描述" :title="previewTitle(group.desc)">{{ truncateText(group.desc) }}</span>
-        <span v-if="showReason" data-label="不同意原因" class="reason" :title="fullTextTitle(group.reason)">
+      <article v-for="{ group, to } in rows" :key="group.group_id" class="group-row record-row">
+        <div class="record-main">
+          <RouterLink v-if="to" class="group-row__title record-name record-cell" :to="to" :title="fullTextTitle(group.title)">
+            {{ truncateText(group.title) }}
+          </RouterLink>
+          <span v-else class="group-row__title record-name record-cell" :title="fullTextTitle(group.title)">
+            {{ truncateText(group.title) }}
+          </span>
+        </div>
+        <span data-label="組長" class="group-row__leaders record-cell" :title="leaderNames(group)">{{ leaderSummary(group) }}</span>
+        <span class="record-cell" data-label="群組描述" :title="previewTitle(group.desc)">{{ truncateText(group.desc) }}</span>
+        <span v-if="showReason" data-label="不同意原因" class="reason record-cell" :title="fullTextTitle(group.reason)">
           {{ group.reason ? truncateText(group.reason) : "—" }}
         </span>
-        <span data-label="期間" class="group-list__period">{{ formatTaipeiDate(group.begin) }} — {{ formatTaipeiDate(group.end) }}</span>
-        <div v-if="showAction" class="group-row__action">
-          <button class="button button--danger" type="button" @click="emit('delete', group)">刪除</button>
+        <span data-label="期間" class="group-list__period record-cell record-wide">{{ formatTaipeiDate(group.begin) }} — {{ formatTaipeiDate(group.end) }}</span>
+        <div v-if="showAction" class="group-row__action record-actions">
+          <button class="record-delete" type="button" @click="emit('delete', group)">刪除</button>
         </div>
       </article>
 
-      <p v-if="rows.length === 0" class="group-list__empty">找不到符合的群組。</p>
+      <p v-if="rows.length === 0" class="group-list__empty record-empty">找不到符合的群組。</p>
     </div>
   </section>
 </template>
 
 <style scoped>
-.groups {
-  display: grid;
-  gap: 22px;
-}
+.tab-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab-bar__item { min-height: 38px; padding: 7px 12px; border: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 700; }
+.tab-bar__item--active { border-color: var(--ui-action); background: var(--ui-action); color: #fff; }
+.tab-bar__count { margin-inline-start: 4px; font-weight: 500; }
+.search-bar { display: grid; grid-template-columns: minmax(110px, 1.2fr) repeat(2, minmax(110px, 1fr)) auto; gap: 8px; }
+.group-list { --group-metadata: minmax(0, 1fr) minmax(0, 1fr); --record-columns: minmax(0, 1.6fr) var(--group-metadata) 190px; }
+.group-list--with-reason { --group-metadata: repeat(3, minmax(0, 1fr)); }
+.group-list--with-action { --record-columns: minmax(0, 1.6fr) var(--group-metadata) 190px 90px; }
+.group-row__leaders { overflow-x: auto; scrollbar-width: thin; }
+.reason { color: var(--ui-danger); }
 
-.groups__intro {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.groups__eyebrow {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-}
-
-h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 10px 18px;
-  border: 1px solid #000;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button--primary {
-  background: #000;
-  color: #fff;
-}
-
-.button--primary:hover {
-  background: #fff;
-  color: #000;
-}
-
-.tab-bar {
-  display: flex;
-  gap: 8px;
-}
-
-.tab-bar__item {
-  border: 1px solid #000;
-  padding: 8px 16px;
-  background: transparent;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.tab-bar__item--active {
-  background: #000;
-  color: #fff;
-}
-
-.tab-bar__count {
-  margin-left: 6px;
-  font-size: 14px;
-  opacity: 0.7;
-}
-
-.search-bar {
-  display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
-  gap: 8px;
-}
-
-.search-bar__input {
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 38px;
-  border: 1px solid #000;
-  padding: 0 10px;
-  background: #fff;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  outline: none;
-}
-
-.search-bar__input:focus {
-  box-shadow: inset 0 0 0 1px #000;
-}
-
-
-.search-bar__submit {
-  min-height: 38px;
-  border: 1px solid #000;
-  padding: 0 20px;
-  background: #000;
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.search-bar__submit:hover {
-  background: #fff;
-  color: #000;
-}
-
-.reason {
-  color: #c00;
-}
-
-.group-list {
-  border-top: 2px solid #000;
-}
-
-/* 欄數由 --data-columns 決定（建立者、不同意原因是選配欄位）；刪除按鈕另佔一欄 auto */
-.group-list__header,
-.group-row {
-  display: grid;
-  grid-template-columns: repeat(var(--data-columns, 3), minmax(140px, 1fr));
-  gap: 20px;
-  align-items: center;
-}
-
-/* 放在 min-width 裡，才不會蓋掉手機版的 1fr auto */
-@media (min-width: 841px) {
-  .group-list--with-action .group-list__header,
-  .group-list--with-action .group-row {
-    grid-template-columns: repeat(var(--data-columns, 3), minmax(140px, 1fr)) auto;
-  }
-}
-
-.group-list__header {
-  min-height: 45px;
-  border-bottom: 1px solid #000;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.group-list__period {
-  text-align: right;
-}
-
-/* 固定高度、不換行，每一列高度一樣；手機版疊成多行時改回 auto */
-.group-row {
-  height: 56px;
-  border-bottom: 1px solid #000;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.group-row__title {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: #000;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 650;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.group-row__title:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.group-row__title--static,
-.group-row__title--static:hover {
-  text-decoration: none;
-  cursor: default;
-}
-
-/* 組長名字不截斷，超過欄寬就在欄位內橫向捲動，不撐開整列 */
-.group-row__leaders {
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.group-row__action {
-  justify-self: end;
-}
-
-.button--danger {
-  min-height: 36px;
-  padding: 6px 14px;
-  border-color: #c00;
-  background: #fff;
-  color: #c00;
-}
-
-.button--danger:hover {
-  background: #c00;
-  color: #fff;
-}
-
-.group-list__empty {
-  margin: 0;
-  padding: 24px 0;
-  border-bottom: 1px solid #000;
-  color: #555;
-}
-
-@media (max-width: 840px) {
-  .search-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .search-bar__submit {
-    grid-column: 1 / -1;
-  }
-
-  /* 時間欄位獨佔一列，面板放進版面裡往下推，不蓋住搜尋按鈕、也不超出畫面 */
-  .search-bar > .date-filter {
-    grid-column: 1 / -1;
-  }
-
+@container (max-width: 640px) {
+  .search-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search-bar__submit, .search-bar > .date-filter { grid-column: 1 / -1; }
   .search-bar :deep(.date-filter__panel) {
     position: static;
     width: auto;
@@ -410,37 +187,9 @@ h1 {
     max-width: none;
     margin-top: -1px;
   }
+}
 
-  .group-list__header {
-    display: none;
-  }
-
-  /* 兩欄平分寬度，內容太長時不撐出畫面：組長欄橫向捲動，其他欄用「…」 */
-  .group-row {
-    height: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 16px;
-    padding: 14px 0;
-  }
-
-  .group-row > span:not(.group-row__leaders):not(.group-row__title) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* 期間較長，獨佔一列才不會被截斷 */
-  .group-row > .group-list__period {
-    grid-column: 1 / -1;
-    text-align: left;
-  }
-
-  .group-row__title {
-    grid-column: 1 / -1;
-  }
-
-  .group-row > span::before {
-    content: attr(data-label) " — ";
-    color: #777;
-  }
+@container (max-width: 520px) {
+  .tab-bar__item { min-height: 44px; }
 }
 </style>

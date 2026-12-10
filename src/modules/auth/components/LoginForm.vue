@@ -58,11 +58,8 @@ const onSubmit = (): void => {
 </script>
 
 <template>
-  <form class="login-form" @submit.prevent="onSubmit">
-    <div class="login-form__heading">
-      <span class="login-form__eyebrow">SROI</span>
-      <h1>登入</h1>
-    </div>
+  <form class="login-form auth-form" @submit.prevent="onSubmit">
+    <h1 class="auth-form__title">登入</h1>
 
     <div class="login-form__kinds" role="tablist" aria-label="登入身分">
       <button
@@ -79,9 +76,9 @@ const onSubmit = (): void => {
       </button>
     </div>
 
-    <label v-if="kind === 'nccu'">
+    <label v-if="kind === 'nccu'" class="auth-form__field">
       iNCCU 信箱
-      <div class="login-form__email">
+      <div class="auth-form__input-row">
         <input
           v-model="form.emailPrefix"
           type="text"
@@ -95,7 +92,7 @@ const onSubmit = (): void => {
         <span class="login-form__domain">{{ EMAIL_DOMAIN }}</span>
       </div>
     </label>
-    <label v-else>
+    <label v-else class="auth-form__field">
       電子郵件
       <input
         v-model="form.email"
@@ -109,10 +106,11 @@ const onSubmit = (): void => {
       />
     </label>
 
-    <label>
-      密碼
-      <div class="login-form__password">
+    <div class="auth-form__field">
+      <label for="login-password">密碼</label>
+      <div class="auth-form__input-row">
         <input
+          id="login-password"
           v-model="form.password"
           :type="showPassword ? 'text' : 'password'"
           placeholder="輸入密碼"
@@ -121,29 +119,29 @@ const onSubmit = (): void => {
         />
         <button
           type="button"
-          class="login-form__password-toggle"
+          class="auth-form__toggle"
           :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'"
           @click="showPassword = !showPassword"
         >
           {{ showPassword ? "隱藏" : "顯示" }}
         </button>
       </div>
-    </label>
+    </div>
 
     <RouterLink
       class="login-form__forgot"
       :to="{ name: 'forgot-password', query: kind === 'external' ? { type: 'external' } : {} }"
     >忘記密碼？</RouterLink>
 
-    <p v-if="formatError || props.error" class="login-form__error" role="alert">{{ formatError || props.error }}</p>
+    <p v-if="formatError || props.error" class="auth-form__error" role="alert">{{ formatError || props.error }}</p>
 
-    <button type="submit" :disabled="loading">
+    <button class="auth-form__submit" type="submit" :disabled="loading">
       {{ loading ? "登入中..." : "登入" }}
     </button>
 
     <!-- 校外人士由管理員邀請，沒有自行註冊 -->
-    <RouterLink v-if="kind === 'nccu'" class="login-form__back" :to="{ name: 'register' }">還沒有帳號？前往註冊</RouterLink>
-    <p v-else class="login-form__hint">非政大師生的帳號由管理員邀請建立，請留意邀請信。</p>
+    <RouterLink v-if="kind === 'nccu'" class="auth-form__back" :to="{ name: 'register' }">還沒有帳號？前往註冊</RouterLink>
+    <p v-else class="auth-form__note login-form__hint">非政大師生的帳號由管理員邀請建立，請留意邀請信。</p>
   </form>
 </template>
 
@@ -151,7 +149,7 @@ const onSubmit = (): void => {
 .login-form__kinds {
   display: flex;
   gap: 24px;
-  box-shadow: inset 0 -1px 0 #000;
+  box-shadow: inset 0 -1px 0 var(--ui-border);
 }
 
 .login-form .login-form__kind {
@@ -159,168 +157,38 @@ const onSubmit = (): void => {
   padding: 8px 0;
   border: 0;
   border-bottom: 3px solid transparent;
+  border-radius: var(--ui-radius) var(--ui-radius) 0 0;
   background: transparent;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 15px;
 }
 
 .login-form .login-form__kind:hover:not(:disabled) {
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
 }
 
 .login-form .login-form__kind--active {
-  border-bottom-color: #000;
-  color: #000;
+  border-bottom-color: var(--ui-accent);
+  color: var(--ui-accent);
 }
 
-.login-form__hint {
-  justify-self: center;
-  color: #5f5f5f;
-  font-size: 14px;
-}
+.login-form__hint { justify-self: center; }
 
 .login-form__forgot {
   justify-self: end;
   margin-top: -8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   text-underline-offset: 4px;
-}
-
-.login-form {
-  display: grid;
-  gap: 16px;
-  width: min(100%, 400px);
-}
-
-.login-form__heading {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 4px;
-}
-
-.login-form__eyebrow {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-
-h1,
-p {
-  margin: 0;
-}
-
-h1 {
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.login-form__heading p {
-  color: #5f5f5f;
-}
-
-label {
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-input {
-  width: 100%;
-  padding: 10px 0;
-  border: 0;
-  border-bottom: 1px solid #000;
-  border-radius: 0;
-  background: transparent;
-  color: #000;
-  font: inherit;
-  outline: none;
-}
-
-input:focus {
-  border-bottom-width: 2px;
-}
-
-.login-form__password,
-.login-form__email {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid #000;
-}
-
-.login-form__password:focus-within,
-.login-form__email:focus-within {
-  border-bottom-width: 2px;
-}
-
-.login-form__password input,
-.login-form__email input {
-  border-bottom: 0;
-  flex: 1;
-  min-width: 0;
 }
 
 /* 信箱後綴：粗體加大，讓使用者清楚只要輸入 @ 前面的部分 */
 .login-form__domain {
-  padding-left: 8px;
-  color: #000;
+  padding-right: 12px;
+  color: var(--ui-text);
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.login-form__password-toggle {
-  border: 0;
-  padding: 0 0 0 12px;
-  background: transparent;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.login-form__password-toggle:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-button {
-  min-height: 30px;
-  padding: 10px 20px;
-  border: 1px solid #000;
-  background: #000;
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
-}
-
-button:disabled {
-  cursor: wait;
-  opacity: 0.55;
-}
-
-.login-form__error {
-  padding: 14px;
-  border: 2px solid #ff0000;
-  font-size: 14px;
-  color: #ff0000;
-}
-
-.login-form__back {
-  justify-self: center;
-  color: #000;
-  font-size: 14px;
-  text-underline-offset: 4px;
 }
 </style>

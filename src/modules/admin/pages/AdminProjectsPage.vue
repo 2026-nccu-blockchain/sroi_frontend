@@ -132,7 +132,7 @@ const linkQuery = computed(() => ({
 .scope-tabs {
   display: flex;
   gap: 28px;
-  box-shadow: inset 0 -1px 0 #000;
+  box-shadow: inset 0 -1px 0 var(--ui-divider);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -147,7 +147,7 @@ const linkQuery = computed(() => ({
   border-bottom: 3px solid transparent;
   padding: 10px 0;
   background: transparent;
-  color: #777;
+  color: var(--ui-text-muted);
   font: inherit;
   font-size: 15px;
   font-weight: 700;
@@ -156,8 +156,8 @@ const linkQuery = computed(() => ({
 }
 
 .scope-tabs__item--active {
-  border-bottom-color: #000;
-  color: #000;
+  border-bottom-color: var(--ui-emphasis);
+  color: var(--ui-accent);
 }
 
 .scope-tabs__count {
@@ -182,18 +182,18 @@ const linkQuery = computed(() => ({
 }
 
 .pager button {
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 6px 14px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .pager button:disabled {
-  border-color: #ccc;
-  color: #aaa;
+  border-color: var(--ui-border);
+  color: var(--ui-text-muted);
   cursor: default;
 }
 </style>

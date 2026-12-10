@@ -20,7 +20,7 @@ defineProps<{
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(17, 24, 39, 0.4);
+  background: var(--ui-overlay);
 }
 
 .base-modal__content {
@@ -29,8 +29,10 @@ defineProps<{
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   padding: 20px;
-  background: #ffffff;
-  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
+  box-shadow: var(--ui-shadow);
 }
 
 @media (max-width: 420px) {

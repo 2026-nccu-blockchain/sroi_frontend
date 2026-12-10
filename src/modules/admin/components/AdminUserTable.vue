@@ -75,8 +75,8 @@ const filteredUsers = computed(() => {
       <button class="search-bar__submit" type="submit">搜尋</button>
     </form>
 
-    <div class="user-table__scroll">
-      <table>
+    <div v-if="filteredUsers.length" class="table-card-list">
+      <table role="table">
         <thead>
           <tr>
             <th>姓名</th>
@@ -96,12 +96,14 @@ const filteredUsers = computed(() => {
                 {{ truncateText(user.name) }}
               </RouterLink>
             </td>
-            <td :title="fullTextTitle(idOf(user))">{{ truncateText(idOf(user)) }}</td>
-            <td :title="fullTextTitle(organizationOf(user))">{{ truncateText(organizationOf(user)) }}</td>
-            <td>{{ user.email }}</td>
-            <td>
-              <span class="status" :class="`status--${user.status}`">{{ USER_STATUS_LABELS[user.status] }}</span>
-              <span v-if="user.suspend_reason" class="user-table__reason">{{ SUSPEND_REASON_LABELS[user.suspend_reason] }}</span>
+            <td data-label="人員編號" :title="fullTextTitle(idOf(user))"><span>{{ truncateText(idOf(user)) }}</span></td>
+            <td data-label="所屬單位" :title="fullTextTitle(organizationOf(user))"><span>{{ truncateText(organizationOf(user)) }}</span></td>
+            <td data-label="Email"><span>{{ user.email }}</span></td>
+            <td data-label="狀態">
+              <span>
+                <span class="status" :class="`status--${user.status}`">{{ USER_STATUS_LABELS[user.status] }}</span>
+                <span v-if="user.suspend_reason" class="user-table__reason">{{ SUSPEND_REASON_LABELS[user.suspend_reason] }}</span>
+              </span>
             </td>
             <td class="user-table__action">
               <div class="user-table__buttons"><slot name="action" :user="user" /></div>
@@ -111,7 +113,7 @@ const filteredUsers = computed(() => {
       </table>
     </div>
 
-    <p v-if="filteredUsers.length === 0" class="user-table__empty">沒有符合的使用者</p>
+    <p v-else class="user-table__empty">沒有符合的使用者</p>
   </div>
 </template>
 
@@ -131,10 +133,10 @@ const filteredUsers = computed(() => {
 .search-bar select {
   min-width: 0;
   min-height: 38px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 0 10px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   outline: none;
@@ -144,19 +146,19 @@ const filteredUsers = computed(() => {
 .search-bar select {
   appearance: none;
   padding-right: 32px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background: var(--ui-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
 }
 
 .search-bar input:focus,
 .search-bar select:focus {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .search-bar__submit {
   min-height: 38px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-action);
   padding: 0 20px;
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
   font: inherit;
   font-size: 14px;
@@ -165,8 +167,8 @@ const filteredUsers = computed(() => {
 }
 
 .search-bar__submit:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 /* 窄螢幕改成兩欄，搜尋按鈕獨佔一列 */
@@ -180,29 +182,27 @@ const filteredUsers = computed(() => {
   }
 }
 
-.user-table__scroll {
-  overflow-x: auto;
-}
-
 table {
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid #000;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 th,
 td {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid #000;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-divider);
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
 }
 
 th {
+  background: var(--ui-accent-soft);
   font-weight: 700;
 }
+
+tbody tr:last-child td { border-bottom: 0; }
 
 .user-table__name {
   font-size: 15px;
@@ -210,7 +210,7 @@ th {
 }
 
 .user-table__name--link {
-  color: #000;
+  color: var(--ui-text);
   text-decoration: none;
 }
 
@@ -219,24 +219,24 @@ th {
   text-underline-offset: 4px;
 }
 
-/* 每一列固定高度：8px 上下留白 + 30px 按鈕 */
 tbody td {
   height: 48px;
   box-sizing: border-box;
 }
 
 .user-table__action {
-  padding-right: 0;
   text-align: right;
 }
 
 .user-table__buttons {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .status {
+  border-radius: var(--ui-radius-pill);
   display: inline-block;
   padding: 2px 8px;
   border: 1px solid currentColor;
@@ -246,21 +246,21 @@ tbody td {
 /* 停權原因接在狀態後面，不換行，列高才不會變 */
 .user-table__reason {
   margin-left: 6px;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
 .status--active {
-  color: #286133;
+  color: var(--ui-success);
 }
 
 .status--suspended {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .user-table__empty {
   margin: 0;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

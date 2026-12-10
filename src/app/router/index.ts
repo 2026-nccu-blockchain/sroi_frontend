@@ -6,7 +6,7 @@ import LoginPage from "@/modules/auth/pages/LoginPage.vue";
 import RegisterPage from "@/modules/auth/pages/RegisterPage.vue";
 import ForgotPasswordPage from "@/modules/auth/pages/ForgotPasswordPage.vue";
 import AcceptInvitePage from "@/modules/auth/pages/AcceptInvitePage.vue";
-import DashboardPage from "@/modules/dashboard/pages/DashboardPage.vue";
+import ProjectCatalogPage from "@/modules/workspace/pages/ProjectCatalogPage.vue";
 import FormLayout from "@/layouts/FormLayout.vue";
 import FormBuilderPage from "@/modules/forms/pages/FormBuilderPage.vue";
 import FormResponsesPage from "@/modules/forms/pages/FormResponsesPage.vue";
@@ -119,8 +119,15 @@ const routes: RouteRecordRaw[] = [
     children: [
       {
         path: "",
-        name: "dashboard",
-        component: DashboardPage
+        name: "home",
+        redirect: (to) => to.query.tab === "review"
+          ? { name: "project-catalog", query: to.query }
+          : { name: "my-projects" }
+      },
+      {
+        path: "project-catalog",
+        name: "project-catalog",
+        component: ProjectCatalogPage
       },
       {
         path: "workspace/projects",

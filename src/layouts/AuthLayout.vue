@@ -10,6 +10,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #ffffff;
+  background: var(--ui-canvas);
 }
+@media (max-width: 520px) { .auth-layout { padding: 12px; } }
 </style>

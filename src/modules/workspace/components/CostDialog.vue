@@ -94,18 +94,18 @@ const submit = (): void => {
 .cost-dialog { display: grid; gap: 16px; width: min(420px, calc(100vw - 72px)); }
 h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.field { display: grid; gap: 7px; color: #555; font-size: 14px; font-weight: 700; }
-.field > input, .field > select { width: 100%; border: 1px solid #ccc; border-radius: 0; padding: 11px 12px; background: #fff; color: #111; font: inherit; font-size: 14px; }
-.field > input:focus, .field > select:focus { border-color: #111; }
-.cost-dialog__error { margin: 0; color: #8c2020; font-size: 14px; }
+.field { display: grid; gap: 7px; color: var(--ui-text-muted); font-size: 14px; font-weight: 700; }
+.field > input, .field > select, .field > .date-input { width: 100%; min-width: 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 11px 12px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; }
+.field > input:focus, .field > select:focus, .field > .date-input:focus-within { border-color: var(--ui-accent); }
+.cost-dialog__error { margin: 0; color: var(--ui-danger); font-size: 14px; }
 .cost-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; }
-.button { min-height: 40px; padding: 8px 16px; border: 1px solid #000; background: #fff; color: #000; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.button--primary { background: #000; color: #fff; }
+.button { min-height: 40px; padding: 8px 16px; border: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.button--primary { background: var(--ui-action); color: #fff; }
 .button:disabled { opacity: .5; cursor: not-allowed; }
 
 @media (max-width: 420px) {
   .field-row { grid-template-columns: minmax(0, 1fr); }
-  .field > input, .field > select { min-height: 44px; font-size: 16px; }
+  .field > input, .field > select, .field > .date-input { min-height: 44px; font-size: 16px; }
   .cost-dialog__actions .button { min-height: 44px; }
 }
 </style>

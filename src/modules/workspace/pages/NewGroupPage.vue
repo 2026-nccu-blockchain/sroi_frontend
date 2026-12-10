@@ -64,7 +64,7 @@ const handleSubmit = async (payload: GroupPayload): Promise<void> => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -89,10 +89,6 @@ const handleSubmit = async (payload: GroupPayload): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .layout {

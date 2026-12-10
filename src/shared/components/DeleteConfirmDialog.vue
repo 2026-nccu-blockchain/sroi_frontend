@@ -66,7 +66,7 @@ const cancel = (): void => {
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 14px 16px;
   width: min(420px, calc(100vw - 72px));
-  color: #161616;
+  color: var(--ui-text);
 }
 .delete-confirm__icon {
   display: grid;
@@ -74,18 +74,18 @@ const cancel = (): void => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #fdeaea;
-  color: #c00;
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
   font-size: 22px;
   font-weight: 800;
 }
 .delete-confirm__body { display: grid; gap: 8px; min-width: 0; }
-h2 { margin: 0; color: #c00; font-size: 18px; }
+h2 { margin: 0; color: var(--ui-danger); font-size: 18px; }
 p { margin: 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
-ul { margin: 0; padding-left: 20px; color: #555; font-size: 14px; line-height: 1.7; }
+ul { margin: 0; padding-left: 20px; color: var(--ui-text-muted); font-size: 14px; line-height: 1.7; }
 .delete-confirm__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; }
-.button { min-height: 40px; border: 1px solid #000; padding: 8px 18px; background: #fff; color: #000; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.button--danger { border-color: #c00; background: #c00; color: #fff; }
-.button--danger:hover { background: #a00; }
+.button { min-height: 40px; border: 1px solid var(--ui-border); padding: 8px 18px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.button--danger { border-color: var(--ui-danger); background: var(--ui-danger); color: #fff; }
+.button--danger:hover { background: var(--ui-danger); }
 .button:disabled { cursor: not-allowed; opacity: .5; }
 </style>

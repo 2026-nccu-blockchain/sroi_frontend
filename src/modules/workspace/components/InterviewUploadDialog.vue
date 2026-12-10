@@ -70,20 +70,20 @@ const submit = (): void => {
 </template>
 
 <style scoped>
-.upload-dialog { display: grid; gap: 18px; width: min(520px, calc(100vw - 72px)); color: #161616; }
+.upload-dialog { display: grid; gap: 18px; width: min(520px, calc(100vw - 72px)); color: var(--ui-text); }
 .upload-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .upload-dialog__header h2 { margin: 0; font-size: 20px; }
 .close-button { border: 0; padding: 4px 8px; background: transparent; font-size: 18px; cursor: pointer; }
 .upload-dialog__target { margin: 0; font-size: 14px; }
 .upload-dialog__target strong { margin-left: 8px; font-size: 16px; }
-.file-picker { position: relative; display: grid; justify-items: center; gap: 7px; padding: 28px 16px; border: 1px dashed #a994b4; background: #faf7fc; color: #765292; text-align: center; cursor: pointer; }
+.file-picker { border-radius: var(--ui-radius); position: relative; display: grid; justify-items: center; gap: 7px; padding: 28px 16px; border: 1px dashed var(--ui-accent-border); background: var(--ui-canvas); color: var(--ui-accent); text-align: center; cursor: pointer; }
 .file-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-picker strong { max-width: 100%; overflow-wrap: anywhere; font-size: 14px; }
-.file-picker span { color: #817786; font-size: 14px; }
+.file-picker span { color: var(--ui-text-muted); font-size: 14px; }
 .file-picker--busy { cursor: wait; opacity: .6; }
-.upload-dialog__hint { margin: 0; color: #777; font-size: 14px; }
+.upload-dialog__hint { margin: 0; color: var(--ui-text-muted); font-size: 14px; }
 .upload-dialog__footer { display: flex; justify-content: flex-end; gap: 10px; }
-.button { min-height: 40px; border: 1px solid #000; padding: 8px 18px; background: #fff; color: #000; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.button--primary { background: #000; color: #fff; }
+.button { min-height: 40px; border: 1px solid var(--ui-border); padding: 8px 18px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.button--primary { background: var(--ui-action); color: #fff; }
 .button:disabled { cursor: not-allowed; opacity: .5; }
 </style>

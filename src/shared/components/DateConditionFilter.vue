@@ -239,10 +239,11 @@ onBeforeUnmount(() => {
   gap: 8px;
   width: 100%;
   min-height: 38px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 0 10px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -251,7 +252,7 @@ onBeforeUnmount(() => {
 
 .date-filter__trigger:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .date-filter__summary {
@@ -261,7 +262,7 @@ onBeforeUnmount(() => {
 }
 
 .date-filter__summary--placeholder {
-  color: #777;
+  color: var(--ui-text-muted);
 }
 
 .date-filter__arrow {
@@ -286,9 +287,10 @@ onBeforeUnmount(() => {
   width: 440px;
   min-width: 100%;
   max-width: 100cqw;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 14px;
-  background: #fff;
+  background: var(--ui-panel);
 }
 
 .date-filter__panel--right {
@@ -310,18 +312,19 @@ onBeforeUnmount(() => {
 }
 
 .date-filter__text {
-  color: #5f5f5f;
+  color: var(--ui-text-muted);
   white-space: nowrap;
 }
 
 /* DateInput 的框線畫在外層 */
 .date-filter__input {
+  border-radius: var(--ui-radius);
   box-sizing: border-box;
   width: 116px;
   min-height: 36px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 0 8px;
-  background: #fff;
+  background: var(--ui-panel);
   font-size: 14px;
 }
 
@@ -330,7 +333,7 @@ onBeforeUnmount(() => {
 }
 
 .date-filter__input:focus-within {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .date-filter__presets {
@@ -338,15 +341,15 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  color: #5f5f5f;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
 .date-filter__preset {
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 4px 10px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -354,7 +357,7 @@ onBeforeUnmount(() => {
 
 .date-filter__preset:hover,
 .date-filter__preset--active {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
@@ -364,12 +367,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--ui-border);
   padding-top: 12px;
 }
 
 .date-filter__note {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -381,7 +384,7 @@ onBeforeUnmount(() => {
 
 .date-filter__clear,
 .date-filter__done {
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 6px 14px;
   font: inherit;
   font-size: 14px;
@@ -389,21 +392,21 @@ onBeforeUnmount(() => {
 }
 
 .date-filter__clear {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .date-filter__done {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .date-filter__clear:hover {
-  background: #f2f2f2;
+  background: var(--ui-subtle);
 }
 
 .date-filter__done:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 </style>
