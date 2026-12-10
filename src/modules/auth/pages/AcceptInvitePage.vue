@@ -117,7 +117,7 @@ const handleSubmit = async (): Promise<void> => {
 
       <label>
         姓名
-        <input v-model="form.name" type="text" maxlength="20" placeholder="請輸入本名" autocomplete="name" required />
+        <input v-model="form.name" type="text" maxlength="255" placeholder="請輸入本名" autocomplete="name" required />
       </label>
 
       <label>
