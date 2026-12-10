@@ -145,6 +145,16 @@ const handleSubmit = async (): Promise<void> => {
           </div>
           <p id="invite-password-hint" class="auth-form__note">{{ PASSWORD_RULE_HINT }}</p>
         </div>
+        <div>
+          <dt>使用期限</dt>
+          <dd>完成設定後 {{ invitation.valid_years }} 年</dd>
+        </div>
+      </dl>
+
+      <label>
+        姓名
+        <input v-model="form.name" type="text" maxlength="255" placeholder="請輸入本名" autocomplete="name" required />
+      </label>
 
         <div class="auth-form__field">
           <label for="invite-confirm-password">確認密碼</label>
