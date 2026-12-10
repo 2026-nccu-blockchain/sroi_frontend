@@ -139,7 +139,7 @@ watch(() => props.groupId, loadGroup, { immediate: true });
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -156,13 +156,14 @@ watch(() => props.groupId, loadGroup, { immediate: true });
 }
 
 .settings-link {
+  border-radius: var(--ui-radius);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 38px;
   padding: 8px 14px;
-  border: 1px solid #000;
-  background: #000;
+  border: 1px solid var(--ui-action);
+  background: var(--ui-action);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -170,8 +171,8 @@ watch(() => props.groupId, loadGroup, { immediate: true });
 }
 
 .settings-link:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 
@@ -185,6 +186,6 @@ watch(() => props.groupId, loadGroup, { immediate: true });
 
 .group-page__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 </style>

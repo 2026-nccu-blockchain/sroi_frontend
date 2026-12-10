@@ -111,7 +111,7 @@ const submitPassword = async (): Promise<void> => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -136,10 +136,6 @@ const submitPassword = async (): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 
@@ -162,28 +158,28 @@ h1 {
 }
 
 .field__label em {
-  color: #c00;
+  color: var(--ui-danger);
   font-style: normal;
 }
 
 .field input {
   width: 100%;
-  border: 1px solid #000;
-  border-radius: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 12px 14px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 15px;
   outline: none;
 }
 
 .field input:focus {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .field .field__input--error {
-  border-color: #c00;
+  border-color: var(--ui-danger);
 }
 
 
@@ -191,14 +187,14 @@ h1 {
 
 
 .field__hint {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
 .field__error,
 .form__server-error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
   font-size: 14px;
 }
 
@@ -216,9 +212,9 @@ h1 {
 .button {
   min-height: 46px;
   padding: 10px 18px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -226,13 +222,13 @@ h1 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button:disabled {

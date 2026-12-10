@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue";
 
+import ProjectPhaseBadge from "@/modules/workspace/components/ProjectPhaseBadge.vue";
 import { PROJECT_PHASE_LABELS, PROJECT_PHASES } from "@/modules/workspace/constants";
 import type { ProjectPhase } from "@/modules/workspace/types/workspace.types";
 
@@ -69,7 +70,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
     <div v-if="open" :id="panelId" class="phase-select__panel">
       <label v-for="phase in PROJECT_PHASES" :key="phase" class="phase-select__option">
         <input type="checkbox" :checked="model.includes(phase)" @change="toggle(phase)" />
-        {{ PROJECT_PHASE_LABELS[phase] }}
+        <ProjectPhaseBadge :phase="phase" />
       </label>
       <button v-if="model.length" class="phase-select__clear" type="button" @click="model = []">清除選擇</button>
     </div>
@@ -89,10 +90,11 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
   gap: 8px;
   width: 100%;
   min-height: 38px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 0 10px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -101,7 +103,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
 
 .phase-select__trigger:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .phase-select__summary {
@@ -121,7 +123,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
 }
 
 .phase-select__summary--placeholder {
-  color: #777;
+  color: var(--ui-text-muted);
 }
 
 .phase-select__panel {
@@ -130,9 +132,10 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
   left: 0;
   z-index: 10;
   min-width: 100%;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 4px 0;
-  background: #fff;
+  background: var(--ui-panel);
 }
 
 .phase-select__option {
@@ -146,12 +149,12 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
 }
 
 .phase-select__option:hover {
-  background: #f2f2f2;
+  background: var(--ui-subtle);
 }
 
 .phase-select__option input {
   margin: 0;
-  accent-color: #000;
+  accent-color: var(--ui-accent);
 }
 
 .phase-select__clear {
@@ -159,10 +162,10 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
   width: 100%;
   margin-top: 4px;
   border: 0;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--ui-border);
   padding: 8px 12px;
   background: transparent;
-  color: #777;
+  color: var(--ui-text-muted);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -170,6 +173,6 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", handlePointerD
 }
 
 .phase-select__clear:hover {
-  color: #000;
+  color: var(--ui-text);
 }
 </style>

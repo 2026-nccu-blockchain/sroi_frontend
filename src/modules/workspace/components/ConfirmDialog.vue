@@ -63,9 +63,9 @@ p {
 .button {
   min-height: 40px;
   padding: 8px 16px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -73,13 +73,13 @@ p {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--danger {
-  border-color: #c00;
-  background: #c00;
+  border-color: var(--ui-danger);
+  background: var(--ui-danger);
 }
 
 .button:disabled {

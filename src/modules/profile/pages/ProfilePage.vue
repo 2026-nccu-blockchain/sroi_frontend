@@ -49,6 +49,6 @@ onMounted(async () => {
 
 .profile-page__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 </style>

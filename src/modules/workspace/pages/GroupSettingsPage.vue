@@ -399,7 +399,7 @@ const handleDeleteGroup = async (): Promise<void> => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -424,15 +424,11 @@ const handleDeleteGroup = async (): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .settings-page__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .tab-bar {
@@ -441,10 +437,10 @@ h1 {
 }
 
 .tab-bar__item {
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 8px 16px;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -452,7 +448,7 @@ h1 {
 }
 
 .tab-bar__item--active {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
@@ -464,30 +460,31 @@ h1 {
 
 .settings-page__success {
   margin: 0;
-  color: #070;
+  color: var(--ui-success);
   font-size: 14px;
 }
 
 .danger-zone {
+  border-radius: var(--ui-radius);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   margin-top: 24px;
   padding: 20px;
-  border: 1px solid #c00;
+  border: 1px solid var(--ui-danger);
 }
 
 .danger-zone h2 {
   margin: 0 0 6px;
-  color: #c00;
+  color: var(--ui-danger);
   font-size: 15px;
   font-weight: 700;
 }
 
 .danger-zone p {
   margin: 0;
-  color: #555;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -499,7 +496,7 @@ h1 {
 .search-form input {
   flex: 1;
   min-width: 0;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 10px 14px;
   font: inherit;
   font-size: 15px;
@@ -507,14 +504,14 @@ h1 {
 }
 
 .search-form input:focus {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .role-select {
   min-width: 96px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 8px 10px;
-  background: #fff;
+  background: var(--ui-panel);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -531,9 +528,9 @@ h1 {
   justify-content: center;
   min-height: 38px;
   padding: 8px 16px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -541,22 +538,22 @@ h1 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button--danger {
-  border-color: #c00;
-  color: #c00;
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 .button--danger:hover:not(:disabled) {
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
 }
 
@@ -566,7 +563,7 @@ h1 {
 }
 
 .muted {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

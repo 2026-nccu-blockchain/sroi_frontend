@@ -1,3 +1,32 @@
-$color-primary: #000000;
-$color-bg: #ffffff;
-$color-text: #000000;
+:root {
+  --ui-text: #232e27;
+  --ui-text-muted: #53645a;
+  --ui-action: #4c6958;
+  --ui-action-hover: #3a5346;
+  --ui-panel: #fffefb;
+  --ui-canvas: #faf6ec;
+  --ui-subtle: #eef1e9;
+  --ui-border: #c9d3c7;
+  --ui-divider: #dee5da;
+  --ui-radius: 8px;
+  --ui-radius-pill: 999px;
+  --ui-accent: #385746;
+  --ui-accent-soft: #e5ede1;
+  --ui-accent-border: #9cb49d;
+  --ui-emphasis: #a4532a;
+  --ui-emphasis-on-dark: #ffc393;
+  --ui-on-dark-muted: #e5ede1;
+  --ui-on-dark-focus: #ffe2c7;
+  --ui-danger: #a12424;
+  --ui-danger-soft: #f9eeea;
+  --ui-danger-border: #d8a59b;
+  --ui-warning: #694720;
+  --ui-warning-soft: #f7ebd9;
+  --ui-success: #346543;
+  --ui-success-soft: #e8f0e4;
+  --ui-overlay: rgb(26 40 32 / 42%);
+  --ui-shadow: 0 12px 30px rgb(38 58 49 / 15%);
+  --ui-page-title: clamp(28px, 3.3vw, 42px);
+  --ui-section-title: clamp(19px, 2.2vw, 22px);
+  --ui-topbar-height: 64px;
+}

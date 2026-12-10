@@ -9,6 +9,7 @@ import {
 import ProxyProposalDialog from "@/modules/proxy-variables/components/ProxyProposalDialog.vue";
 import FinancialProxySelect from "@/modules/proxy-variables/components/FinancialProxySelect.vue";
 import { formatExchangeRate } from "@/modules/proxy-variables/exchangeRate";
+import { formatProxyMonth } from "@/modules/proxy-variables/format";
 import {
   getProject,
   getStakeholderSROI,
@@ -53,8 +54,8 @@ const backLink = computed(() => {
     return { name: "admin-projects", query };
   }
   if (fromAdminGroup.value) return { name: "admin-groups" };
-  if (fromReview.value) return { name: "dashboard", query: { tab: "review" } };
-  return fromDatabase.value ? { name: "dashboard" } : { name: "my-projects", query: phaseQuery.value };
+  if (fromReview.value) return { name: "project-catalog", query: { tab: "review" } };
+  return fromDatabase.value ? { name: "project-catalog" } : { name: "my-projects", query: phaseQuery.value };
 });
 const myRole = ref<GroupRole>("leader");
 const closed = ref(false);
@@ -68,8 +69,9 @@ const stakeholder = ref<StakeholderSROI | null>(null);
 const financialProxies = ref<FinancialProxyOption[]>([]);
 const showProxyProposal = ref(false);
 const refreshingProxies = ref(false);
-const proxyMessage = ref("");
-const proxyError = ref("");
+const proxyRefreshMessage = ref("");
+const proxyRefreshError = ref("");
+const proxyProposalMessage = ref("");
 const quoteRequests = reactive(new Map<string, symbol>());
 const quoteErrors = reactive(new Map<string, string>());
 const ratesRefreshed = ref(false);
@@ -102,7 +104,7 @@ const updateOutcomeMonth = async (outcome: OutcomeValuation, month: string | nul
   const defaultMonth = proxy?.default_exchange_rate_month ?? null;
   const selectedMonth = proxy && proxy.currency !== "TWD" ? month ?? defaultMonth : null;
   outcome.exchange_rate_month = selectedMonth;
-  const needsQuote = selectedMonth !== null && selectedMonth !== defaultMonth;
+  const needsQuote = selectedMonth !== null && (selectedMonth !== defaultMonth || proxy?.value_twd == null);
   applyFinancialProxy(outcome, proxy, !needsQuote);
   ratesRefreshed.value = true;
   if (!proxy || !needsQuote) return;
@@ -225,13 +227,13 @@ const { leaveDialogOpen, answerLeave } = useUnsavedChanges(isDirty);
 const refreshProxyOptions = async (): Promise<void> => {
   if (!stakeholder.value || saving.value || refreshingProxies.value) return;
   refreshingProxies.value = true;
-  proxyError.value = "";
-  proxyMessage.value = "";
+  proxyRefreshError.value = "";
+  proxyRefreshMessage.value = "";
   try {
     financialProxies.value = await getFinancialProxyOptions(null);
-    proxyMessage.value = "已更新可選的財務代理變數。";
+    proxyRefreshMessage.value = "已更新可選的財務代理變數。";
   } catch (caught) {
-    proxyError.value = caught instanceof Error ? caught.message : "無法更新財務代理變數。";
+    proxyRefreshError.value = caught instanceof Error ? caught.message : "無法更新財務代理變數。";
   } finally {
     refreshingProxies.value = false;
   }
@@ -279,7 +281,7 @@ onMounted(async () => {
   <section class="sroi-page">
     <header class="page-header">
       <div>
-        <RouterLink class="back-link" :to="backLink">{{ !loadFailed ? "← 返回利害關係人" : fromDatabase ? "← 返回共用資料庫" : "← 返回我的專案" }}</RouterLink>
+        <RouterLink class="back-link" :to="backLink">{{ !loadFailed ? "← 返回利害關係人" : fromDatabase ? "← 返回專案資料庫" : "← 返回我的專案" }}</RouterLink>
         <p class="eyebrow">利害關係人 SROI</p>
         <h1>{{ stakeholder ? `${stakeholder.stakeholder_name}・SROI 計算` : "SROI 計算" }}</h1>
         <p v-if="stakeholder" class="project-name">{{ stakeholder.project_name }}</p>
@@ -304,7 +306,7 @@ onMounted(async () => {
     <ProxyProposalDialog
       v-if="showProxyProposal"
       @close="showProxyProposal = false"
-      @submitted="proxyMessage = '財務代理變數已送出，等待審核。'"
+      @submitted="proxyProposalMessage = '財務代理變數已送出，等待審核。'"
     />
 
     <p v-if="error" class="message message--error">{{ error }}</p>
@@ -314,8 +316,8 @@ onMounted(async () => {
     <template v-else-if="stakeholder && !loadFailed">
       <p v-if="closed" class="message">此專案已結案，只能查看 SROI 計算結果。</p>
       <p v-else-if="readOnly" class="message">你在這個群組是檢視者，只能查看 SROI 計算結果。</p>
-      <fieldset class="plain-fieldset" :disabled="readOnly">
-        <section class="summary-grid">
+      <fieldset class="sroi-workspace" :disabled="readOnly">
+        <section class="summary-grid" aria-label="SROI 計算摘要">
           <article class="summary-card summary-card--ratio">
             <span>{{ stakeholder.stakeholder_name }} 的 SROI</span>
             <strong>{{ sroiRatio === null ? "—" : `${formatDecimal(sroiRatio)} : 1` }}</strong>
@@ -338,20 +340,13 @@ onMounted(async () => {
           </article>
         </section>
 
+        <div class="sroi-workspace__details">
         <section class="explanation">
           <strong>單一利害關係人計算</strong>
           <p>成果只要有一題量表的平均分數達到該題中點，就會納入 SROI。採計數量由有效填答人數自動帶入，同一人在同一成果只算一次。</p>
         </section>
 
-        <div v-if="!readOnly && stakeholder.outcomes.length" class="proxy-toolbar">
-          <div>
-            <p v-if="proxyMessage" role="status">{{ proxyMessage }}</p>
-            <p v-if="proxyError" class="proxy-error" role="alert">{{ proxyError }}</p>
-          </div>
-          <button type="button" class="proxy-action" :disabled="refreshingProxies || saving" @click="refreshProxyOptions">
-            {{ refreshingProxies ? "更新中…" : "更新代理變數選項" }}
-          </button>
-        </div>
+        <p v-if="proxyProposalMessage" class="message message--success" role="status">{{ proxyProposalMessage }}</p>
 
         <section v-if="stakeholder.outcomes.length" class="outcome-list">
           <article v-for="outcome in stakeholder.outcomes" :key="outcome.outcome_id" class="outcome-card">
@@ -384,7 +379,11 @@ onMounted(async () => {
                     :model-value="outcome.financial_proxy_id"
                     :options="financialProxies"
                     :disabled="readOnly || saving"
+                    :refreshing="refreshingProxies"
+                    :refresh-message="proxyRefreshMessage"
+                    :refresh-error="proxyRefreshError"
                     @update:model-value="selectFinancialProxy(outcome, $event)"
+                    @refresh="refreshProxyOptions"
                   />
                   <ExchangeMonthPicker
                     v-if="outcome.financial_proxy_currency && outcome.financial_proxy_currency !== 'TWD'"
@@ -401,7 +400,7 @@ onMounted(async () => {
                     <template v-if="outcome.financial_proxy_currency !== 'TWD'">
                       <template v-if="outcome.exchange_rate">
                         ≈ {{ formatMoney(outcome.financial_proxy_value) }}<br />
-                        1 {{ outcome.financial_proxy_currency }} ≈ {{ formatExchangeRate(outcome.exchange_rate) }} TWD（{{ outcome.exchange_rate_month }} 月平均）
+                        1 {{ outcome.financial_proxy_currency }} ≈ {{ formatExchangeRate(outcome.exchange_rate) }} TWD（{{ formatProxyMonth(outcome.exchange_rate_month) }} 月平均）
                       </template>
                       <template v-else-if="quoteRequests.has(outcome.outcome_id)">・正在查詢月平均匯率</template>
                       <template v-else-if="!quoteErrors.has(outcome.outcome_id)">・{{ outcome.exchange_rate_month ? "所選月份匯率暫無資料" : "請選擇匯率年月" }}</template>
@@ -440,88 +439,101 @@ onMounted(async () => {
           <h2>尚未初列成果</h2>
           <p>請先回到利害關係人編輯成果，再進行 SROI 計算。</p>
         </section>
+        </div>
       </fieldset>
     </template>
   </section>
 </template>
 
 <style scoped>
-.plain-fieldset { display: contents; min-width: 0; margin: 0; padding: 0; border: 0; }
-.sroi-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; color: #111; overflow-wrap: anywhere; }
-.page-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 22px; border-bottom: 2px solid #111; }
+.sroi-workspace, .sroi-workspace__details { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; gap: 16px; }
+.sroi-workspace { margin: 0; padding: 0; border: 0; }
+.sroi-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; color: var(--ui-text); overflow-wrap: anywhere; }
+.page-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid var(--ui-border); }
 .page-header__actions { display: flex; align-items: center; gap: 10px; }
-.back-link { display: inline-block; margin-bottom: 22px; color: #555; font-size: 14px; text-decoration: none; }
-.eyebrow { margin: 0 0 7px; color: #111; font-size: 14px; font-weight: 800; letter-spacing: .14em; }
-.project-name { margin: 8px 0 0; color: #666; font-size: 14px; }
+.back-link { display: inline-block; margin-bottom: 22px; color: var(--ui-text-muted); font-size: 14px; text-decoration: none; }
+.eyebrow { margin: 0 0 7px; color: var(--ui-accent); font-size: 14px; font-weight: 750; letter-spacing: .08em; }
+.project-name { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 14px; }
 h1, h2, p { margin: 0; }
-h1 { font-size: 24px; letter-spacing: -.05em; }
-h2 { font-size: 18px; }
-.dirty-hint { color: #444; font-size: 14px; font-weight: 700; }
-.primary-button { min-height: 42px; border: 1px solid #111; padding: 9px 18px; background: #111; color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+
+h2 { font-size: var(--ui-section-title); }
+.dirty-hint { color: var(--ui-text); font-size: 14px; font-weight: 700; }
+.primary-button { min-height: 42px; border: 1px solid var(--ui-action); border-radius: var(--ui-radius); padding: 9px 18px; background: var(--ui-action); color: #fff; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.primary-button:hover:not(:disabled) { background: var(--ui-action-hover); }
 .primary-button:disabled { cursor: not-allowed; opacity: .55; }
-.message, .state-card { padding: 14px 16px; border: 1px solid #bbb; background: #fff; }
-.message--error { border-color: #333; color: #111; }
-.message--success { border-color: #777; color: #222; }
+.message, .state-card { border-radius: var(--ui-radius); padding: 14px 16px; border: 1px solid var(--ui-border); background: var(--ui-panel); }
+.message--error { border-color: var(--ui-border); color: var(--ui-text); }
+.message--success { border-color: var(--ui-border); color: var(--ui-text); }
 .summary-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
-.summary-card { display: grid; align-content: space-between; min-height: 128px; gap: 10px; padding: 20px; border: 1px solid #ccc; background: #fff; }
-.summary-card span { color: #555; font-size: 14px; font-weight: 750; }
+.summary-card { display: grid; align-content: space-between; min-height: 128px; gap: 10px; padding: 20px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); }
+.summary-card span { color: var(--ui-text-muted); font-size: 14px; font-weight: 750; }
 .summary-card strong { font-size: 24px; letter-spacing: -.04em; }
-.summary-card p { color: #555; font-size: 14px; line-height: 1.6; }
-.summary-card--ratio { background: #111; color: #fff; }
-.summary-card--ratio span, .summary-card--ratio p { color: #eee; }
-.cost-link { color: #111; font-size: 14px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
-.explanation { display: grid; grid-template-columns: 220px 1fr; gap: 22px; padding: 17px 20px; border-left: 4px solid #111; background: #f4f4f4; }
+.summary-card p { color: var(--ui-text-muted); font-size: 14px; line-height: 1.6; }
+.summary-card--ratio { border-top: 3px solid var(--ui-emphasis); color: var(--ui-action); }
+.summary-card--ratio strong { font-size: 32px; }
+.cost-link { color: var(--ui-accent); font-size: 14px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.explanation { display: grid; grid-template-columns: 220px 1fr; gap: 22px; padding: 17px 20px; border-left: 3px solid var(--ui-accent); border-radius: var(--ui-radius); background: var(--ui-canvas); }
 .explanation strong { font-size: 14px; }
-.explanation p { color: #555; font-size: 14px; line-height: 1.7; }
+.explanation p { color: var(--ui-text-muted); font-size: 14px; line-height: 1.7; }
 .outcome-list { display: grid; gap: 18px; }
-.outcome-card { display: grid; gap: 20px; padding: 24px; border: 1px solid #ccc; background: #fff; }
-.outcome-card > header { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding-bottom: 17px; border-bottom: 1px solid #ddd; }
+.outcome-card { display: grid; gap: 20px; padding: 24px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); }
+.outcome-card > header { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding-bottom: 17px; border-bottom: 1px solid var(--ui-border); }
 .outcome-status { display: grid; justify-items: end; gap: 5px; }
-.outcome-status small { color: #666; font-size: 14px; }
-.evidence-badge { padding: 5px 9px; border-radius: 999px; background: #eee; color: #555; font-size: 14px; font-weight: 750; }
-.evidence-badge--eligible { background: #222; color: #fff; }
-.evidence-badge--below { border: 1px solid #888; background: #fff; color: #333; }
+.outcome-status small { color: var(--ui-text-muted); font-size: 14px; }
+.evidence-badge { padding: 5px 9px; border-radius: var(--ui-radius-pill); background: var(--ui-subtle); color: var(--ui-text-muted); font-size: 14px; font-weight: 750; }
+.evidence-badge--eligible { background: var(--ui-success-soft); color: var(--ui-success); }
+.evidence-badge--below { border: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-text); }
 .valuation-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: 7px 15px; transition: opacity .15s ease; }
 .valuation-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; }
 .valuation-heading { display: flex; align-items: center; }
-.valuation-heading, .sensitivity-grid label { color: #444; font-size: 14px; font-weight: 750; }
+.valuation-heading, .sensitivity-grid label { color: var(--ui-text); font-size: 14px; font-weight: 750; }
 .outcome-quantity strong { align-self: center; font-size: 18px; }
-.outcome-quantity small { color: #666; font-size: 14px; }
-.valuation-grid input, .sensitivity-grid input { width: 100%; min-width: 0; border: 1px solid #bbb; padding: 10px; background: #fff; color: #111; font: inherit; font-size: 14px; outline: none; }
+.outcome-quantity small { color: var(--ui-text-muted); font-size: 14px; }
+.valuation-grid input, .sensitivity-grid input { width: 100%; min-width: 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 10px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; outline: none; }
 .valuation-field > input { min-height: 42px; }
-.valuation-grid input:focus, .sensitivity-grid input:focus { border-color: #111; box-shadow: 0 0 0 2px #ddd; }
-.proxy-field small { color: #666; font-weight: 400; line-height: 1.5; }
+.valuation-grid input:focus, .sensitivity-grid input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent-soft); }
+.proxy-field small { color: var(--ui-text-muted); font-size: 16px; font-weight: 400; line-height: 1.5; }
 .proxy-field__details { display: grid; align-content: start; gap: 7px; overflow-wrap: anywhere; }
-.proxy-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-width: 0; border: 1px solid #bbb; background: #fff; }
-.proxy-choice:focus-within { border-color: #111; box-shadow: 0 0 0 2px #ddd; }
-.proxy-choice__calendar { border-inline-start: 1px solid #ddd; }
+.proxy-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-width: 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); }
+.proxy-choice:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent-soft); }
+.proxy-choice :deep(.proxy-select__trigger) { border-radius: var(--ui-radius); }
+.proxy-choice:has(.proxy-choice__calendar) :deep(.proxy-select__trigger) { border-radius: var(--ui-radius) 0 0 var(--ui-radius); }
+.proxy-choice__calendar { border-inline-start: 1px solid var(--ui-border); }
 .proxy-choice__calendar.month-readonly { padding: 0 8px; font-size: 14px; }
-.proxy-choice__calendar :deep(summary) { border: 0; border-radius: 0; }
+.proxy-choice__calendar :deep(summary) { border: 0; border-radius: 0 var(--ui-radius) var(--ui-radius) 0; }
 .proxy-choice__calendar :deep(summary:focus-visible) { outline-offset: -3px; }
 .proxy-choice__calendar :deep(.month-picker__panel) { right: 0; left: auto; }
-.proxy-toolbar, .proxy-field__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
-.proxy-toolbar p { font-size: 14px; color: #444; }
-.proxy-toolbar .proxy-error, .proxy-field .proxy-error { color: #a12424; }
-.proxy-action { border: 1px solid #bbb; border-radius: 6px; padding: 5px 9px; background: #fff; color: #111; font: inherit; font-size: 14px; cursor: pointer; }
+.proxy-field__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; font-size: 16px; }
+.proxy-field .proxy-error { color: var(--ui-danger); }
+.proxy-action { border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 5px 9px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; cursor: pointer; }
 .proxy-action:disabled { opacity: .55; cursor: not-allowed; }
-.sensitivity-panel { display: grid; gap: 12px; margin: 0; border: 1px solid #ccc; padding: 16px; background: #f7f7f7; transition: opacity .15s ease; }
+.sensitivity-panel { display: grid; gap: 12px; margin: 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 16px; background: var(--ui-canvas); transition: opacity .15s ease; }
 .sensitivity-panel:disabled { opacity: .4; }
-.sensitivity-panel legend { padding: 0 8px; color: #111; font-size: 14px; font-weight: 800; }
-.sensitivity-panel > p { color: #666; font-size: 14px; line-height: 1.5; }
+.sensitivity-panel legend { padding: 0 8px; color: var(--ui-text); font-size: 14px; font-weight: 800; }
+.sensitivity-panel > p { color: var(--ui-text-muted); font-size: 14px; line-height: 1.5; }
 .sensitivity-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .sensitivity-grid label { position: relative; display: grid; gap: 7px; }
-.sensitivity-grid label small { position: absolute; right: 10px; bottom: 11px; color: #666; font-size: 14px; }
+.sensitivity-grid label small { position: absolute; right: 10px; bottom: 11px; color: var(--ui-text-muted); font-size: 14px; }
 .sensitivity-grid input { padding-right: 27px; }
-.outcome-card footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 16px; border-top: 1px solid #ddd; }
-.outcome-card footer span { color: #555; font-size: 14px; }
-.outcome-card footer strong { color: #111; font-size: 18px; }
+.outcome-card footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
+.outcome-card footer span { color: var(--ui-text-muted); font-size: 14px; }
+.outcome-card footer strong { color: var(--ui-text); font-size: 18px; }
 .empty-state { display: grid; justify-items: center; gap: 9px; padding: 48px; text-align: center; }
-.empty-state p { color: #555; font-size: 14px; }
+.empty-state p { color: var(--ui-text-muted); font-size: 14px; }
 @media (max-width: 1050px) {
   .summary-grid { grid-template-columns: repeat(2, 1fr); }
   .valuation-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
   .outcome-quantity { grid-column: 1 / -1; margin-bottom: 8px; }
   .sensitivity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1120px) {
+  .sroi-workspace { grid-template-columns: minmax(0, 1fr) minmax(248px, .34fr); }
+  .sroi-workspace__details { grid-column: 1; grid-row: 1; }
+  .summary-grid { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
+  .summary-card { min-height: 0; }
+}
+@media (min-width: 1120px) and (min-height: 680px) {
+  .summary-grid { position: sticky; top: calc(var(--ui-topbar-height) + 20px); }
 }
 @media (max-width: 720px) {
   .sroi-page { gap: 16px; }

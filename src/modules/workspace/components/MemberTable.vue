@@ -61,7 +61,7 @@ const filteredUsers = computed(() => {
 }
 
 .search-bar {
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
   padding-bottom: 10px;
 }
 
@@ -78,7 +78,7 @@ const filteredUsers = computed(() => {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 .member-row {
@@ -87,7 +87,7 @@ const filteredUsers = computed(() => {
   justify-content: space-between;
   gap: 16px;
   min-height: 52px;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .member-row__info {
@@ -103,7 +103,7 @@ const filteredUsers = computed(() => {
 }
 
 .member-row__name--link {
-  color: #000;
+  color: var(--ui-text);
   text-decoration: none;
 }
 
@@ -113,7 +113,7 @@ const filteredUsers = computed(() => {
 }
 
 .member-row__id {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -126,7 +126,7 @@ const filteredUsers = computed(() => {
 
 .member-table__empty {
   margin: 0;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

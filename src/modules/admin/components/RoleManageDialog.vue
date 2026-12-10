@@ -153,7 +153,7 @@ h2 {
 .search-form input {
   flex: 1;
   min-width: 0;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 10px 14px;
   font: inherit;
   font-size: 15px;
@@ -161,7 +161,7 @@ h2 {
 }
 
 .search-form input:focus {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .manage__results {
@@ -176,7 +176,7 @@ h2 {
 }
 
 .manage__message--error {
-  color: #c00;
+  color: var(--ui-danger);
   font-weight: 400;
 }
 
@@ -186,9 +186,9 @@ h2 {
   justify-content: center;
   min-height: 38px;
   padding: 8px 16px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -196,22 +196,22 @@ h2 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button--danger {
-  border-color: #c00;
-  color: #c00;
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 .button--danger:hover:not(:disabled) {
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
 }
 
@@ -221,7 +221,7 @@ h2 {
 }
 
 .muted {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

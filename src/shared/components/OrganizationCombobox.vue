@@ -148,10 +148,11 @@ const handleEnter = (event: KeyboardEvent): void => {
 .combobox__input {
   width: 100%;
   min-height: 38px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 0 32px 0 10px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   outline: none;
@@ -162,7 +163,7 @@ const handleEnter = (event: KeyboardEvent): void => {
 }
 
 .combobox__input:focus {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .combobox__clear {
@@ -174,7 +175,7 @@ const handleEnter = (event: KeyboardEvent): void => {
   border: 0;
   padding: 0;
   background: transparent;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 18px;
   line-height: 1;
   transform: translateY(-50%);
@@ -182,7 +183,7 @@ const handleEnter = (event: KeyboardEvent): void => {
 }
 
 .combobox__clear:hover {
-  color: #000;
+  color: var(--ui-text);
 }
 
 .combobox__toggle {
@@ -196,7 +197,7 @@ const handleEnter = (event: KeyboardEvent): void => {
   border: 0;
   padding: 0;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   transform: translateY(-50%);
   cursor: pointer;
 }
@@ -215,8 +216,9 @@ const handleEnter = (event: KeyboardEvent): void => {
   left: 0;
   right: 0;
   z-index: 10;
-  border: 1px solid #000;
-  background: #fff;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
 }
 
 .combobox__list {
@@ -228,7 +230,7 @@ const handleEnter = (event: KeyboardEvent): void => {
 .combobox__hint {
   margin: 0;
   padding: 8px 10px;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -242,7 +244,7 @@ const handleEnter = (event: KeyboardEvent): void => {
 }
 
 .combobox__option--active {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 </style>

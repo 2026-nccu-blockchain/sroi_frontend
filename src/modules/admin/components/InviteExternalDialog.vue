@@ -117,9 +117,9 @@ h2 {
 
 .field input,
 .field select {
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 10px 12px;
-  background: #fff;
+  background: var(--ui-panel);
   font: inherit;
   font-size: 15px;
   font-weight: 400;
@@ -128,13 +128,13 @@ h2 {
 
 .field input:focus,
 .field select:focus {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .field__error,
 .invite__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
   font-size: 14px;
   font-weight: 400;
 }
@@ -148,9 +148,9 @@ h2 {
 .button {
   min-height: 38px;
   padding: 8px 18px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -158,7 +158,7 @@ h2 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
@@ -169,7 +169,7 @@ h2 {
 
 .muted {
   margin: 0;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.6;

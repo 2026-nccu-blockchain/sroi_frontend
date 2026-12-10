@@ -97,7 +97,7 @@ const handleUpload = async (): Promise<void> => {
 };
 
 const goHome = async (): Promise<void> => {
-  await router.push({ name: "dashboard" });
+  await router.push({ name: "home" });
 };
 
 const handleLogout = async (): Promise<void> => {
@@ -184,15 +184,11 @@ const handleLogout = async (): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .verify__info {
   margin: 0;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 .verify__row {
@@ -200,11 +196,11 @@ h1 {
   grid-template-columns: 96px 1fr;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .verify__row dt {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -215,11 +211,12 @@ h1 {
 }
 
 .notice {
+  border-radius: var(--ui-radius);
   margin: 0;
   padding: 14px 16px;
   border: 1px solid #d9c98a;
-  background: #fdfaee;
-  color: #6b5a14;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -229,15 +226,15 @@ h1 {
 }
 
 .notice--danger {
-  border-color: #bd7676;
-  background: #fdf4f4;
-  color: #8c2020;
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
 }
 
 .notice--ok {
   border-color: #87aa8c;
-  background: #f4faf5;
-  color: #286133;
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
 }
 
 .notice__reason {
@@ -273,9 +270,9 @@ h1 {
 .button {
   min-height: 40px;
   padding: 8px 20px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -283,7 +280,7 @@ h1 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
@@ -294,7 +291,7 @@ h1 {
 
 .link-button {
   border: 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
   padding: 3px 0;
   background: transparent;
   font: inherit;
@@ -304,19 +301,19 @@ h1 {
 
 .verify__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
   font-size: 14px;
 }
 
 .verify__success {
   margin: 0;
-  color: #286133;
+  color: var(--ui-success);
   font-size: 14px;
 }
 
 .muted {
   margin: 0;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

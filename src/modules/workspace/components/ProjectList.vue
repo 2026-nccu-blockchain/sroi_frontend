@@ -118,13 +118,13 @@ const projectLink = (project: T): RouteLocationRaw => ({
 </script>
 
 <template>
-  <section class="projects">
-    <div class="projects__intro">
+  <section class="projects list-page">
+    <div class="projects__intro list-intro">
       <div>
-        <p v-if="eyebrow" class="projects__eyebrow">{{ eyebrow }}</p>
-        <component :is="headingTag" class="projects__title">{{ title }}</component>
+        <p v-if="eyebrow" class="projects__eyebrow list-context">{{ eyebrow }}</p>
+        <component :is="headingTag" class="projects__title list-title">{{ title }}</component>
       </div>
-      <RouterLink v-if="createTo" class="button button--primary" :to="createTo">
+      <RouterLink v-if="createTo" class="list-create" :to="createTo">
         <span>＋</span> {{ createLabel }}
       </RouterLink>
     </div>
@@ -139,58 +139,58 @@ const projectLink = (project: T): RouteLocationRaw => ({
       :aria-label="`搜尋${title}`"
       @submit.prevent="handleSearch"
     >
-      <input v-model="draft.name" class="search-bar__input" type="text" placeholder="專案名稱" aria-label="專案名稱" />
+      <input v-model="draft.name" class="search-bar__input list-input" type="text" placeholder="專案名稱" aria-label="專案名稱" />
       <OrganizationCombobox v-model="draft.organization" :options="organizationOptions" placeholder="所屬單位" />
       <input
         v-if="showOwner"
         v-model="draft.owner"
-        class="search-bar__input"
+        class="search-bar__input list-input"
         type="text"
         placeholder="擁有者（姓名或群組）"
         aria-label="擁有者"
       />
       <DateConditionFilter v-model="draftDates" type="month" />
       <ProjectPhaseSelect v-model="draft.phases" />
-      <button class="search-bar__submit" type="submit">搜尋</button>
+      <button class="search-bar__submit list-search" type="submit">搜尋</button>
     </form>
 
     <p v-if="error" class="state-message state-message--error">{{ error }}</p>
     <p v-if="loading" class="state-message">專案載入中…</p>
 
-    <div v-else class="project-list" :class="{ 'project-list--with-owner': showOwner }">
-      <div class="project-list__header" aria-hidden="true">
+    <div v-else class="project-list record-list" :class="{ 'project-list--with-owner': showOwner }">
+      <div class="project-list__header record-head" aria-hidden="true">
         <span>專案名稱</span>
         <span>所屬單位</span>
         <span v-if="showOwner">擁有者</span>
         <span>專案期間</span>
         <span>專案狀態</span>
-        <span>操作</span>
+        <span class="record-action-head">操作</span>
       </div>
 
-      <article v-for="{ project, phase } in filteredRows" :key="project.project_id" class="project-row">
-        <div class="project-name-cell">
-          <RouterLink class="project-row__title" :to="projectLink(project)" :title="fullTextTitle(project.name)">
+      <article v-for="{ project, phase } in filteredRows" :key="project.project_id" class="project-row record-row">
+        <div class="project-name-cell record-main">
+          <RouterLink class="project-row__title record-name record-cell" :to="projectLink(project)" :title="fullTextTitle(project.name)">
             {{ truncateText(project.name) }}
           </RouterLink>
           <small v-if="isGroupDraft(project)" class="project-row__status">草稿・僅自己可見</small>
         </div>
-        <span data-label="所屬單位" :title="fullTextTitle(project.organization)">{{ truncateText(project.organization) }}</span>
-        <span v-if="showOwner" data-label="擁有者" class="project-row__owner">
+        <span class="record-cell" data-label="所屬單位" :title="fullTextTitle(project.organization)">{{ truncateText(project.organization) }}</span>
+        <span v-if="showOwner" data-label="擁有者" class="project-row__owner record-cell">
           <span :title="fullTextTitle(ownerLabel(project))">{{ truncateText(ownerLabel(project)) }}</span>
           <small v-if="project.group_id && project.creator_name" :title="fullTextTitle(project.creator_name)">
             建立者：{{ truncateText(project.creator_name) }}
           </small>
         </span>
-        <span data-label="專案期間">{{ formatProjectPeriod(project.begin, project.end) }}</span>
-        <span data-label="專案狀態">
+        <span class="record-cell" data-label="專案期間">{{ formatProjectPeriod(project.begin, project.end) }}</span>
+        <span class="record-cell" data-label="專案狀態">
           <ProjectPhaseBadge :phase="phase" />
         </span>
-        <div class="project-row__actions">
-          <button v-if="canDelete(project)" class="delete-button" type="button" @click="$emit('delete', project)">刪除</button>
+        <div class="project-row__actions record-actions">
+          <button v-if="canDelete(project)" class="delete-button record-delete" type="button" @click="$emit('delete', project)">刪除</button>
         </div>
       </article>
 
-      <p v-if="filteredRows.length === 0" class="project-list__empty">
+      <p v-if="filteredRows.length === 0" class="project-list__empty record-empty">
         {{ projects.length === 0 && !hasFilters ? emptyText : "找不到符合的專案。" }}
       </p>
     </div>
@@ -201,205 +201,15 @@ const projectLink = (project: T): RouteLocationRaw => ({
 </template>
 
 <style scoped>
-/* 依元件本身寬度切換版面，放在群組頁較窄的主欄裡也不會擠壞 */
-.projects {
-  display: grid;
-  gap: 22px;
-  container-type: inline-size;
-}
+.search-bar { display: grid; grid-template-columns: minmax(90px, 1.2fr) repeat(3, minmax(90px, 1fr)) auto; gap: 8px; }
+.search-bar--with-owner { grid-template-columns: minmax(90px, 1.2fr) repeat(4, minmax(90px, 1fr)) auto; }
+.project-list { --record-columns: minmax(0, 1.6fr) minmax(0, 1fr) 140px 100px 90px; }
+.project-list--with-owner { --record-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) 140px 100px 90px; }
+.project-row__owner { display: grid; gap: 4px; }
+.project-row__owner small, .project-row__status { color: var(--ui-text-muted); font-size: 14px; }
+.state-message { margin: 0; padding: 14px 0; color: var(--ui-text-muted); }
+.state-message--error { color: var(--ui-danger); }
 
-.projects__intro {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.projects__eyebrow {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-}
-
-.projects__title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 10px 18px;
-  border: 1px solid #000;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button--primary {
-  background: #000;
-  color: #fff;
-}
-
-.button--primary:hover {
-  background: #fff;
-  color: #000;
-}
-
-/* 名稱、單位、時間、狀態可以縮到 90px，群組頁較窄的主欄也能排成一列 */
-.search-bar {
-  display: grid;
-  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) auto;
-  gap: 8px;
-}
-
-.search-bar--with-owner {
-  grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) auto;
-}
-
-.search-bar__input {
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 38px;
-  border: 1px solid #000;
-  padding: 0 10px;
-  background: #fff;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  outline: none;
-}
-
-.search-bar__input:focus {
-  box-shadow: inset 0 0 0 1px #000;
-}
-
-.search-bar__submit {
-  min-height: 38px;
-  border: 1px solid #000;
-  padding: 0 20px;
-  background: #000;
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.search-bar__submit:hover {
-  background: #fff;
-  color: #000;
-}
-
-.project-list {
-  border-top: 2px solid #000;
-}
-
-.project-list__header,
-.project-row {
-  display: grid;
-  grid-template-columns: minmax(190px, 1.6fr) minmax(140px, 1fr) 150px 100px 110px;
-  gap: 20px;
-  align-items: center;
-}
-
-.project-list__header {
-  min-height: 45px;
-  border-bottom: 1px solid #000;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.project-list--with-owner .project-list__header,
-.project-list--with-owner .project-row {
-  grid-template-columns: minmax(190px, 1.6fr) minmax(130px, 1fr) minmax(140px, 1fr) 150px 100px 110px;
-}
-
-.project-row__owner {
-  display: grid;
-  gap: 4px;
-}
-
-.project-row__owner small {
-  color: #666;
-  font-size: 14px;
-}
-
-.project-list__header span:last-child {
-  text-align: right;
-}
-
-.project-row {
-  /* 固定高度、不換行，每一列高度一樣；窄版疊成多行時改回 auto */
-  height: 60px;
-  border-bottom: 1px solid #000;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.project-row__title {
-  display: block;
-  color: #000;
-  font-size: 17px;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.project-row__status {
-  display: block;
-  margin-top: 5px;
-  color: #666;
-  font-size: 14px;
-  text-transform: uppercase;
-}
-
-.project-name-cell { display: grid; gap: 5px; }
-
-.project-row__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.delete-button {
-  border: 1px solid #c00;
-  padding: 6px 14px;
-  background: #fff;
-  color: #c00;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.delete-button:hover {
-  background: #c00;
-  color: #fff;
-}
-
-.state-message { margin: 0; padding: 14px 0; color: #555; }
-.state-message--error { color: #a12626; }
-
-.project-list__empty {
-  margin: 0;
-  padding: 24px 0;
-  border-bottom: 1px solid #000;
-  color: #555;
-}
-
-/* 太窄排不下一列時改成兩欄，年月和搜尋按鈕各佔一整列 */
 @container (max-width: 760px) {
   .search-bar--with-owner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -446,41 +256,4 @@ const projectLink = (project: T): RouteLocationRaw => ({
   }
 }
 
-@container (max-width: 800px) {
-  .project-list__header {
-    display: none;
-  }
-
-  .project-row {
-    height: auto;
-    grid-template-columns: 1fr auto;
-    gap: 6px 16px;
-    padding: 14px 0;
-  }
-
-  /* 權重要和上面的 --with-owner 一樣，否則窄版會沿用六欄 */
-  .project-list--with-owner .project-row {
-    grid-template-columns: 1fr auto;
-  }
-
-  .project-name-cell {
-    grid-column: 1 / -1;
-  }
-
-  .project-row > span::before {
-    content: attr(data-label) " — ";
-    color: #777;
-  }
-}
-
-@container (max-width: 520px) {
-  .projects__intro {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .button {
-    width: 100%;
-  }
-}
 </style>

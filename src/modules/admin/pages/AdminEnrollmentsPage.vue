@@ -50,8 +50,8 @@ onMounted(async () => {
     <template v-else>
       <p class="muted">共 {{ users.length }} 份在學證明等待審核，最早上傳的排在前面。</p>
 
-      <div v-if="users.length" class="admin-enrollments__scroll">
-        <table>
+      <div v-if="users.length" class="table-card-list">
+        <table role="table">
           <thead>
             <tr>
               <th>姓名</th>
@@ -66,9 +66,9 @@ onMounted(async () => {
               <td :title="fullTextTitle(user.name)">
                 <RouterLink class="admin-enrollments__name" :to="reviewLink(user)">{{ truncateText(user.name) }}</RouterLink>
               </td>
-              <td :title="fullTextTitle(user.campus_id)">{{ user.campus_id ? truncateText(user.campus_id) : "—" }}</td>
-              <td>{{ user.email }}</td>
-              <td>{{ formatTaipeiDate(user.submitted_at) }}</td>
+              <td data-label="人員編號" :title="fullTextTitle(user.campus_id)"><span>{{ user.campus_id ? truncateText(user.campus_id) : "—" }}</span></td>
+              <td data-label="Email"><span>{{ user.email }}</span></td>
+              <td data-label="上傳時間"><span>{{ formatTaipeiDate(user.submitted_at) }}</span></td>
               <td class="admin-enrollments__action">
                 <RouterLink class="button button--primary" :to="reviewLink(user)">審核</RouterLink>
               </td>
@@ -96,45 +96,39 @@ onMounted(async () => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .admin-enrollments__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .muted {
   margin: 0;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
-}
-
-.admin-enrollments__scroll {
-  overflow-x: auto;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid #000;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 th,
 td {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid #000;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-divider);
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
 }
 
+th { background: var(--ui-accent-soft); }
+tbody tr:last-child td { border-bottom: 0; }
+
 .admin-enrollments__name {
-  color: #000;
+  color: var(--ui-text);
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
@@ -145,36 +139,35 @@ td {
   text-underline-offset: 4px;
 }
 
-/* 每一列固定高度：8px 上下留白 + 30px 按鈕 */
 tbody td {
   height: 48px;
   box-sizing: border-box;
 }
 
 .admin-enrollments__action {
-  padding-right: 0;
   text-align: right;
 }
 
 .button {
+  border-radius: var(--ui-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 30px;
   padding: 4px 12px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 </style>

@@ -13,10 +13,11 @@ defineProps<{
 <style scoped>
 .base-button {
   border: none;
-  border-radius: 6px;
-  background: #2563eb;
+  border-radius: var(--ui-radius);
+  background: var(--ui-action);
   color: #ffffff;
   padding: 10px 14px;
   cursor: pointer;
 }
+.base-button:hover:not(:disabled) { background: var(--ui-action-hover); }
 </style>
