@@ -15,6 +15,8 @@ export interface QuestionPayload {
   position: number;
   scale_begin?: number | null;
   scale_end?: number | null;
+  scale_begin_label?: string | null;
+  scale_end_label?: string | null;
   is_multiple: boolean;
   options: QuestionOptionPayload[];
 }

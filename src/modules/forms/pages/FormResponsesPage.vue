@@ -84,7 +84,10 @@ const answersForQuestion = (questionId: string): SubmittedAnswer[] =>
   });
 
 // 高對比色，依選項順序固定配色。
-const pieColors = ["#E5484D", "#2563EB", "#16A34A", "#F59E0B", "#9333EA", "#0891B2", "#DB2777", "#65A30D"];
+const pieColors = [
+  "#E5484D", "#2563EB", "#16A34A", "#F59E0B", "#9333EA", "#0891B2",
+  "#DB2777", "#65A30D", "#92400E", "#4338CA", "#0F766E"
+];
 
 type ChoiceStat = { id: string; label: string; count: number; percent: number; color: string };
 type ScaleStat = { value: number; count: number; percent: number; color: string };
