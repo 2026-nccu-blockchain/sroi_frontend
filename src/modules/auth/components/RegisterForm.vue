@@ -257,6 +257,7 @@ const onSubmit = (): void => {
         <input
           v-model="form.name"
           type="text"
+          maxlength="255"
           placeholder="請輸入本名"
           autocomplete="name"
           required
