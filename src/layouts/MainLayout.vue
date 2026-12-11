@@ -15,8 +15,8 @@ const mobileMenuOpen = ref(false);
 const mobileMenuButton = ref<HTMLButtonElement | null>(null);
 const sharedMenuOpen = ref(false);
 const sharedMenuButton = ref<HTMLButtonElement | null>(null);
-const adminMenu = ref<HTMLDetailsElement | null>(null);
-const adminMenuButton = ref<HTMLElement | null>(null);
+const adminMenuOpen = ref(false);
+const adminMenuButton = ref<HTMLButtonElement | null>(null);
 
 const isProjectPage = computed(() => route.path.startsWith("/workspace/projects/"));
 const fromCatalog = computed(() => isProjectPage.value && (route.query.from === "database" || route.query.from === "review"));
@@ -30,27 +30,30 @@ const inPersonalProjects = computed(() =>
   route.path.startsWith("/workspace/projects") && !fromCatalog.value && !inAdministration.value
 );
 
+const anyDropdownOpen = computed(() => sharedMenuOpen.value || adminMenuOpen.value);
+
 watch(() => route.fullPath, () => {
-  if (!sharedMenuOpen.value) mobileMenuOpen.value = false;
-  if (adminMenu.value) adminMenu.value.open = false;
+  if (!anyDropdownOpen.value) mobileMenuOpen.value = false;
 });
 
 const closeMenus = (event: FocusEvent): void => {
   const next = event.relatedTarget as Node | null;
-  if (!sharedMenuOpen.value && !(event.currentTarget as HTMLElement).contains(next)) mobileMenuOpen.value = false;
-  if (adminMenu.value && !adminMenu.value.contains(next)) adminMenu.value.open = false;
+  if (!anyDropdownOpen.value && !(event.currentTarget as HTMLElement).contains(next)) mobileMenuOpen.value = false;
 };
 
-const setSharedMenuFromPointer = (event: PointerEvent, open: boolean): void => {
+// 桌機用滑鼠時，指標移到選單上就展開、移開就收合；手機與觸控仍用點擊切換
+const dropdownMenus = { shared: sharedMenuOpen, admin: adminMenuOpen };
+
+const setMenuFromPointer = (menu: keyof typeof dropdownMenus, event: PointerEvent, open: boolean): void => {
   if (event.pointerType === "mouse" && !window.matchMedia("(max-width: 1040px)").matches) {
-    sharedMenuOpen.value = open;
+    dropdownMenus[menu].value = open;
   }
 };
 
 const handleMenuEscape = (): void => {
-  if (adminMenu.value?.open) {
-    adminMenu.value.open = false;
-    adminMenuButton.value?.focus();
+  if (adminMenuOpen.value && adminMenuButton.value?.getClientRects().length) {
+    adminMenuOpen.value = false;
+    adminMenuButton.value.focus();
   } else if (sharedMenuOpen.value && sharedMenuButton.value?.getClientRects().length) {
     sharedMenuOpen.value = false;
     sharedMenuButton.value.focus();
@@ -112,48 +115,64 @@ const handleLogout = async (): Promise<void> => {
               我的群組
             </RouterLink>
             <div
-              class="site-shared"
-              @pointerenter="setSharedMenuFromPointer($event, true)"
-              @pointerleave="setSharedMenuFromPointer($event, false)"
+              class="site-dropdown"
+              @pointerenter="setMenuFromPointer('shared', $event, true)"
+              @pointerleave="setMenuFromPointer('shared', $event, false)"
             >
               <button
                 id="shared-databases-toggle"
                 ref="sharedMenuButton"
                 type="button"
-                class="site-nav__link site-shared__toggle"
+                class="site-nav__link site-dropdown__toggle"
                 :class="{ 'site-nav__link--active': inSharedDatabases }"
                 :aria-expanded="sharedMenuOpen"
                 aria-controls="shared-databases-links"
                 @click="sharedMenuOpen = !sharedMenuOpen"
               >
-                共用資料庫 <span class="site-shared__arrow" aria-hidden="true"></span>
+                共用資料庫 <span class="site-dropdown__arrow" aria-hidden="true"></span>
               </button>
-              <Transition name="shared-reveal">
-                <div v-show="sharedMenuOpen" id="shared-databases-links" class="site-shared__links" role="group" aria-labelledby="shared-databases-toggle">
-                  <RouterLink class="site-shared__link" :class="{ 'site-shared__link--active': fromCatalog }" :to="{ name: 'project-catalog' }" active-class="site-shared__link--active">
+              <Transition name="dropdown-reveal">
+                <div v-show="sharedMenuOpen" id="shared-databases-links" class="site-dropdown__links" role="group" aria-labelledby="shared-databases-toggle">
+                  <RouterLink class="site-dropdown__link" :class="{ 'site-dropdown__link--active': fromCatalog }" :to="{ name: 'project-catalog' }" active-class="site-dropdown__link--active">
                     專案資料庫
                   </RouterLink>
-                  <RouterLink class="site-shared__link" :to="{ name: 'proxy-variables' }" active-class="site-shared__link--active">
+                  <RouterLink class="site-dropdown__link" :to="{ name: 'proxy-variables' }" active-class="site-dropdown__link--active">
                     財務代理變數
                   </RouterLink>
                 </div>
               </Transition>
             </div>
 
-            <details v-if="isAdmin" ref="adminMenu" class="site-admin">
-              <summary ref="adminMenuButton" class="site-nav__link" :class="{ 'site-nav__link--active': inAdministration }">
-                管理 <span aria-hidden="true">⌄</span>
-              </summary>
-              <div class="site-admin__links">
-                <RouterLink to="/admin/users">所有使用者</RouterLink>
-                <RouterLink to="/admin/enrollments">
-                  在學驗證
-                  <span v-if="pendingEnrollmentCount > 0" class="site-nav__badge" :aria-label="`${pendingEnrollmentCount} 位待審`">{{ pendingEnrollmentCount }}</span>
-                </RouterLink>
-                <RouterLink to="/admin/groups">所有群組</RouterLink>
-                <RouterLink to="/admin/projects">所有專案</RouterLink>
-              </div>
-            </details>
+            <div
+              v-if="isAdmin"
+              class="site-dropdown"
+              @pointerenter="setMenuFromPointer('admin', $event, true)"
+              @pointerleave="setMenuFromPointer('admin', $event, false)"
+            >
+              <button
+                id="admin-menu-toggle"
+                ref="adminMenuButton"
+                type="button"
+                class="site-nav__link site-dropdown__toggle"
+                :class="{ 'site-nav__link--active': inAdministration }"
+                :aria-expanded="adminMenuOpen"
+                aria-controls="admin-menu-links"
+                @click="adminMenuOpen = !adminMenuOpen"
+              >
+                管理 <span class="site-dropdown__arrow" aria-hidden="true"></span>
+              </button>
+              <Transition name="dropdown-reveal">
+                <div v-show="adminMenuOpen" id="admin-menu-links" class="site-dropdown__links" role="group" aria-labelledby="admin-menu-toggle">
+                  <RouterLink class="site-dropdown__link" to="/admin/users" active-class="site-dropdown__link--active">所有使用者</RouterLink>
+                  <RouterLink class="site-dropdown__link site-dropdown__link--spread" to="/admin/enrollments" active-class="site-dropdown__link--active">
+                    在學驗證
+                    <span v-if="pendingEnrollmentCount > 0" class="site-nav__badge" :aria-label="`${pendingEnrollmentCount} 位待審`">{{ pendingEnrollmentCount }}</span>
+                  </RouterLink>
+                  <RouterLink class="site-dropdown__link" to="/admin/groups" active-class="site-dropdown__link--active">所有群組</RouterLink>
+                  <RouterLink class="site-dropdown__link" to="/admin/projects" active-class="site-dropdown__link--active">所有專案</RouterLink>
+                </div>
+              </Transition>
+            </div>
           </nav>
 
           <div class="site-account">
@@ -194,28 +213,22 @@ const handleLogout = async (): Promise<void> => {
 .site-nav__link:hover, .site-nav__link--active { color: #fff; }
 .site-nav__link--active { border-bottom-color: var(--ui-emphasis-on-dark); font-weight: 750; }
 .site-header :is(a, button, summary):focus-visible { outline: 2px solid var(--ui-on-dark-focus); outline-offset: -3px; }
-.site-shared { position: relative; display: flex; align-items: stretch; }
-.site-shared__toggle { border-inline: 0; border-top: 0; border-radius: 0; padding-inline: 0; background: transparent; }
-.site-shared__arrow { width: 7px; height: 7px; margin-inline: 2px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: translateY(-2px) rotate(135deg); }
-.site-shared__toggle[aria-expanded="true"] .site-shared__arrow { transform: translateY(2px) rotate(-45deg); }
-.site-shared__links { position: absolute; inset-block-start: 100%; inset-inline-start: 0; display: grid; min-width: max(100%, 176px); gap: 2px; padding: 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); box-shadow: var(--ui-shadow); }
-.site-shared__link { display: flex; align-items: center; min-height: 44px; padding: 5px 12px; border-radius: var(--ui-radius); color: var(--ui-text); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-.site-shared__link:hover { background: var(--ui-subtle); }
-.site-shared__link--active, .site-shared__link--active:hover { background: var(--ui-accent-soft); color: var(--ui-accent); }
-.site-shared__links .site-shared__link:focus-visible { outline-color: var(--ui-accent); }
+.site-dropdown { position: relative; display: flex; align-items: stretch; }
+.site-dropdown__toggle { border-inline: 0; border-top: 0; border-radius: 0; padding-inline: 0; background: transparent; }
+.site-dropdown__arrow { width: 7px; height: 7px; margin-inline: 2px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: translateY(-2px) rotate(135deg); }
+.site-dropdown__toggle[aria-expanded="true"] .site-dropdown__arrow { transform: translateY(2px) rotate(-45deg); }
+.site-dropdown__links { position: absolute; inset-block-start: 100%; inset-inline-start: 0; display: grid; min-width: max(100%, 176px); gap: 2px; padding: 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); box-shadow: var(--ui-shadow); }
+.site-dropdown__link { display: flex; align-items: center; min-height: 44px; padding: 5px 12px; border-radius: var(--ui-radius); color: var(--ui-text); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.site-dropdown__link:hover { background: var(--ui-subtle); }
+.site-dropdown__link--active, .site-dropdown__link--active:hover { background: var(--ui-accent-soft); color: var(--ui-accent); }
+.site-dropdown__links .site-dropdown__link:focus-visible { outline-color: var(--ui-accent); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .shared-reveal-enter-active { transition: opacity 150ms ease, transform 150ms ease; }
-  .shared-reveal-enter-from { opacity: 0; transform: translateY(-4px); }
+  .dropdown-reveal-enter-active { transition: opacity 150ms ease, transform 150ms ease; }
+  .dropdown-reveal-enter-from { opacity: 0; transform: translateY(-4px); }
 }
 
-.site-admin { position: relative; }
-.site-admin summary { list-style: none; }
-.site-admin summary::-webkit-details-marker { display: none; }
-.site-admin__links { position: absolute; top: calc(100% + 6px); right: 0; display: grid; min-width: 176px; padding: 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); box-shadow: var(--ui-shadow); }
-.site-admin__links a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: var(--ui-radius); color: var(--ui-text); font-size: 14px; text-decoration: none; white-space: nowrap; }
-.site-admin__links a:hover, .site-admin__links a.router-link-active { background: var(--ui-accent-soft); color: var(--ui-accent); }
-.site-admin__links a:focus-visible { outline-color: var(--ui-accent); }
+.site-dropdown__link--spread { justify-content: space-between; gap: 8px; }
 .site-nav__badge { padding: 1px 6px; border-radius: var(--ui-radius-pill); background: var(--ui-emphasis); color: #fff; font-size: 14px; font-weight: 700; }
 
 .site-account { display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -250,10 +263,9 @@ const handleLogout = async (): Promise<void> => {
   .site-nav, .site-account { display: grid; gap: 4px; }
   .site-nav__link { min-height: 44px; height: auto; padding: 8px 10px; border-bottom: 0; border-left: 3px solid transparent; border-radius: var(--ui-radius); }
   .site-nav__link--active { border-left-color: var(--ui-emphasis-on-dark); background: #ffffff16; }
-  .site-shared { display: grid; }
-  .site-shared__toggle { justify-content: space-between; }
-  .site-shared__links { position: static; min-width: 0; margin: 4px 0 0 12px; box-shadow: none; }
-  .site-admin__links { position: static; margin-top: 4px; }
+  .site-dropdown { display: grid; }
+  .site-dropdown__toggle { justify-content: space-between; }
+  .site-dropdown__links { position: static; min-width: 0; margin: 4px 0 0 12px; box-shadow: none; }
   .site-account { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 8px 0; border-top: 1px solid #ffffff40; }
   .site-account__user { max-width: none; }
   .site-account__logout { min-height: 44px; }
