@@ -126,7 +126,7 @@ const handleSubmit = (): void => {
   display: grid;
   gap: 24px;
   padding-top: 24px;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 .form__row {
@@ -147,7 +147,7 @@ const handleSubmit = (): void => {
 }
 
 .field__label em {
-  color: #c00;
+  color: var(--ui-danger);
   font-style: normal;
 }
 
@@ -155,11 +155,11 @@ const handleSubmit = (): void => {
 .field textarea,
 .field .date-input {
   width: 100%;
-  border: 1px solid #000;
-  border-radius: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
   padding: 12px 14px;
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 15px;
   outline: none;
@@ -172,17 +172,17 @@ const handleSubmit = (): void => {
 .field input:focus,
 .field textarea:focus,
 .field .date-input:focus-within {
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .field .field__input--error {
-  border-color: #c00;
+  border-color: var(--ui-danger);
 }
 
 .field__error,
 .form__server-error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
   font-size: 14px;
 }
 
@@ -193,14 +193,15 @@ const handleSubmit = (): void => {
 }
 
 .button {
+  border-radius: var(--ui-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 46px;
   padding: 10px 18px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -209,13 +210,13 @@ const handleSubmit = (): void => {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button:disabled {

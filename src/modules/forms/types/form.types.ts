@@ -12,10 +12,11 @@ export interface QuestionPayload {
   question_type: ApiQuestionType;
   title?: string | null;
   content: string;
-  is_required: boolean;
   position: number;
   scale_begin?: number | null;
   scale_end?: number | null;
+  scale_begin_label?: string | null;
+  scale_end_label?: string | null;
   is_multiple: boolean;
   options: QuestionOptionPayload[];
 }
@@ -30,6 +31,7 @@ export interface QuestionOptionResponse {
 export interface QuestionResponse extends QuestionPayload {
   question_id: string;
   page_id: string;
+  is_required: boolean;
   is_temp: boolean;
   pre_id: string | null;
   next_id: string | null;
@@ -59,7 +61,6 @@ export interface ConsentResponse {
   contact_name: string;
   contact_email: string;
   contact_phone: string;
-  requires_guardian: boolean;
   secondary_use_enabled: boolean;
   published_at: string | null;
 }
@@ -71,19 +72,16 @@ export type ConsentUpdatePayload = Omit<
 
 export interface ConsentSubmissionPayload {
   consent_id: string;
-  participant_name: string;
   participant_agreed: boolean;
   secondary_use_agreed: boolean;
-  is_adult: boolean;
-  guardian_name?: string | null;
-  guardian_relationship?: string | null;
-  guardian_agreed?: boolean | null;
 }
 
 export interface FormResponse {
   form_id: string;
   project_id: string | null;
   public_token: string | null;
+  public_url: string | null;
+  qr_code_url: string | null;
   author_id: string;
   title: string | null;
   content: string | null;
@@ -134,13 +132,8 @@ export interface FormSubmission {
   consent?: {
     consent_record_id: string;
     consent_id: string;
-    participant_name: string;
     participant_agreed: boolean;
     secondary_use_agreed: boolean;
-    is_adult: boolean;
-    guardian_name: string | null;
-    guardian_relationship: string | null;
-    guardian_agreed: boolean | null;
     consented_at: string;
   } | null;
 }

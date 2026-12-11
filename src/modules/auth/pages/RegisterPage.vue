@@ -37,8 +37,10 @@ const REGISTER_ERROR_MESSAGES: Record<string, string> = {
   "10026": "驗證碼已過期，請重新寄送",
   "10027": "驗證碼錯誤（錯誤 5 次需重新寄送）",
   "10028": "驗證信寄送失敗，請稍後再試",
-  "10029": "此帳號因未在期限內完成在學驗證，已停用，無法重新註冊。如有疑問請聯絡管理員。",
-  "10035": "此帳號已被停權，無法重新註冊。如有疑問請聯絡管理員。"
+  "10029": "此帳號因未在期限內完成在學驗證，已停權，無法重新註冊。如有疑問請聯絡管理員。",
+  "10035": "此帳號已被停權，無法重新註冊。如有疑問請聯絡管理員。",
+  "10043": "教職員編號為 6 碼英數字",
+  "10044": "學號與政大信箱不一致，學生請填寫信箱 @ 前面的學號"
 };
 
 const toMessage = (err: unknown): string =>
@@ -96,7 +98,7 @@ const handleChangeEmail = (): void => {
   step.value = "email";
 };
 
-const handleSubmit = async (payload: { name: string; password: string }): Promise<void> => {
+const handleSubmit = async (payload: { name: string; campus_id: string; password: string }): Promise<void> => {
   loading.value = true;
   error.value = "";
 

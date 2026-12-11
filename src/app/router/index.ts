@@ -6,7 +6,7 @@ import LoginPage from "@/modules/auth/pages/LoginPage.vue";
 import RegisterPage from "@/modules/auth/pages/RegisterPage.vue";
 import ForgotPasswordPage from "@/modules/auth/pages/ForgotPasswordPage.vue";
 import AcceptInvitePage from "@/modules/auth/pages/AcceptInvitePage.vue";
-import DashboardPage from "@/modules/dashboard/pages/DashboardPage.vue";
+import ProjectCatalogPage from "@/modules/workspace/pages/ProjectCatalogPage.vue";
 import FormLayout from "@/layouts/FormLayout.vue";
 import FormBuilderPage from "@/modules/forms/pages/FormBuilderPage.vue";
 import FormResponsesPage from "@/modules/forms/pages/FormResponsesPage.vue";
@@ -27,8 +27,10 @@ import AdminGroupDetailPage from "@/modules/admin/pages/AdminGroupDetailPage.vue
 import AdminGroupsPage from "@/modules/admin/pages/AdminGroupsPage.vue";
 import AdminProjectsPage from "@/modules/admin/pages/AdminProjectsPage.vue";
 import AdminUserDetailPage from "@/modules/admin/pages/AdminUserDetailPage.vue";
+import AdminEnrollmentsPage from "@/modules/admin/pages/AdminEnrollmentsPage.vue";
 import AdminUsersPage from "@/modules/admin/pages/AdminUsersPage.vue";
 import { ADMIN_ROLES, WORKSPACE_ROLES } from "@/modules/auth/constants";
+import NotFoundPage from "@/shared/pages/NotFoundPage.vue";
 
 const routes: RouteRecordRaw[] = [
   {
@@ -117,8 +119,15 @@ const routes: RouteRecordRaw[] = [
     children: [
       {
         path: "",
-        name: "dashboard",
-        component: DashboardPage
+        name: "home",
+        redirect: (to) => to.query.tab === "review"
+          ? { name: "project-catalog", query: to.query }
+          : { name: "my-projects" }
+      },
+      {
+        path: "project-catalog",
+        name: "project-catalog",
+        component: ProjectCatalogPage
       },
       {
         path: "workspace/projects",
@@ -192,6 +201,12 @@ const routes: RouteRecordRaw[] = [
         meta: { roles: ADMIN_ROLES }
       },
       {
+        path: "admin/enrollments",
+        name: "admin-enrollments",
+        component: AdminEnrollmentsPage,
+        meta: { roles: ADMIN_ROLES }
+      },
+      {
         path: "admin/groups",
         name: "admin-groups",
         component: AdminGroupsPage,
@@ -222,6 +237,19 @@ const routes: RouteRecordRaw[] = [
         path: "proxy-variables",
         name: "proxy-variables",
         component: ProxyVariablesPage
+      }
+    ]
+  },
+  {
+    // 其他沒有對應的網址都顯示 404；設為 public，未登入也看得到而不是被導去登入頁
+    path: "/:pathMatch(.*)*",
+    component: AuthLayout,
+    children: [
+      {
+        path: "",
+        name: "not-found",
+        component: NotFoundPage,
+        meta: { public: true }
       }
     ]
   }

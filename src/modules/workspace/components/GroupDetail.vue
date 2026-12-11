@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { GROUP_ROLE_LABELS } from "@/modules/workspace/constants";
 import type { GroupInfo, GroupRole } from "@/modules/workspace/types/workspace.types";
 import { formatTaipeiDate } from "@/shared/utils/date";
+import { fullTextTitle, truncateText } from "@/shared/utils/format";
 
 const props = withDefaults(defineProps<{ group: GroupInfo; eyebrow?: string }>(), { eyebrow: "我的群組" });
 
@@ -52,8 +53,8 @@ const sections = computed(() => [
 
         <ul v-if="section.users.length" class="people__list">
           <li v-for="user in section.users" :key="user.user_id" class="people__item">
-            <span class="people__name">{{ user.name }}</span>
-            <span class="people__id">{{ user.campus_id }}</span>
+            <span class="people__name" :title="fullTextTitle(user.name)">{{ truncateText(user.name) }}</span>
+            <span class="people__id" :title="fullTextTitle(user.campus_id)">{{ truncateText(user.campus_id) }}</span>
           </li>
         </ul>
         <p v-else class="people__empty">尚無{{ section.title }}</p>
@@ -86,10 +87,7 @@ const sections = computed(() => [
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.04em;
 }
 
 h2 {
@@ -107,13 +105,13 @@ h2 {
   gap: 16px;
   margin: 0;
   padding: 14px 0;
-  border-top: 2px solid #000;
-  border-bottom: 1px solid #000;
+  border-top: 2px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
   font-size: 14px;
 }
 
 .group-detail__meta dt {
-  color: #777;
+  color: var(--ui-text-muted);
   font-weight: 700;
 }
 
@@ -135,31 +133,32 @@ h2 {
 }
 
 .group-detail__reason {
+  border-radius: var(--ui-radius);
   padding: 16px 20px;
-  border: 1px solid #c00;
-  color: #c00;
+  border: 1px solid var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 /*
  * 成員欄固定在視窗內並獨立捲動，成員很多時不用捲整個頁面
  * contain: size 讓成員欄不撐高頁面，高度跟著左側內容（stretch）
- * 高度上限扣掉上方 24px 與 MainLayout 內容區的下方留白，捲到頁面底部時頂端才不會被切掉
+ * 高度上限扣掉頂欄、上方留白和內容區的下方留白
  */
 .people {
   position: sticky;
-  top: 24px;
+  top: calc(var(--ui-topbar-height) + 24px);
   align-self: stretch;
   contain: size;
   display: grid;
   align-content: start;
   gap: 32px;
-  min-height: min(480px, calc(100vh - 24px - clamp(40px, 7vw, 88px)));
-  max-height: calc(100vh - 24px - clamp(40px, 7vw, 88px));
+  min-height: min(480px, calc(100dvh - var(--ui-topbar-height) - 24px - clamp(40px, 7vw, 88px)));
+  max-height: calc(100dvh - var(--ui-topbar-height) - 24px - clamp(40px, 7vw, 88px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-left: 24px;
   padding-right: 20px;
-  border-left: 1px solid #000;
+  border-left: 1px solid var(--ui-border);
 }
 
 .people__section {
@@ -170,7 +169,7 @@ h2 {
 .people__count {
   min-width: 24px;
   padding: 2px 6px;
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
   font-size: 14px;
   text-align: center;
@@ -180,7 +179,7 @@ h2 {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 .people__item {
@@ -189,7 +188,8 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
+  white-space: nowrap;
 }
 
 .people__name {
@@ -198,15 +198,15 @@ h2 {
 }
 
 .people__id {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
 .people__empty {
   margin: 0;
   padding: 12px 0;
-  border-top: 2px solid #000;
-  color: #777;
+  border-top: 2px solid var(--ui-border);
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -224,7 +224,7 @@ h2 {
     overflow: visible;
     padding: 24px 0 0;
     border-left: 0;
-    border-top: 1px solid #000;
+    border-top: 1px solid var(--ui-border);
   }
 }
 </style>

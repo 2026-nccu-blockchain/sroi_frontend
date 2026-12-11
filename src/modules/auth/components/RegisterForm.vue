@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 
 import { EMAIL_DOMAIN, normalizeEmailPrefix, normalizeExternalEmail, toFullEmail } from "@/modules/auth/utils/email";
 import type { LoginKind, RegisterStep } from "@/modules/auth/types/auth.types";
@@ -31,15 +31,38 @@ const emit = defineEmits<{
   "send-code": [emailPrefix: string];
   "verify-code": [code: string];
   "change-email": [];
-  submit: [payload: { name: string; password: string }];
+  submit: [payload: { name: string; campus_id: string; password: string }];
 }>();
+
+// 學生：學號 9 碼數字，就是政大信箱 @ 前面；教職員：編號 6 碼英數字
+const STUDENT_ID_PATTERN = /^\d{9}$/;
+const STAFF_ID_PATTERN = /^[A-Z0-9]{6}$/;
 
 const emailInput = ref(props.emailPrefix);
 const code = ref("");
 const form = reactive({
   name: "",
+  campus_id: "",
   password: ""
 });
+
+const isStudentEmail = computed(() => STUDENT_ID_PATTERN.test(props.emailPrefix));
+
+// 學生的學號就是信箱前綴，先幫忙帶入
+watch(
+  () => props.step,
+  (step) => {
+    if (step === "profile" && !form.campus_id && isStudentEmail.value) form.campus_id = props.emailPrefix;
+  },
+  { immediate: true }
+);
+
+const campusIdError = (campusId: string): string => {
+  if (isStudentEmail.value) {
+    return campusId === props.emailPrefix ? "" : "學號與政大信箱不一致，學生請填寫信箱 @ 前面的學號";
+  }
+  return STAFF_ID_PATTERN.test(campusId) ? "" : "教職員編號為 6 碼英數字";
+};
 
 const confirmPassword = ref("");
 const showPassword = ref(false);
@@ -68,7 +91,7 @@ const onSendCode = (): void => {
   }
   const emailPrefix = normalizeEmailPrefix(emailInput.value);
   if (!emailPrefix) {
-    localError.value = "請輸入 @ 前面的帳號，只能包含英數字與 . _ % + -";
+    localError.value = "請輸入 iNCCU 信箱（@ 前面的部分），只能包含英數字與 . _ % + -";
     return;
   }
   localError.value = "";
@@ -99,12 +122,20 @@ const onChangeEmail = (): void => {
 
 const onSubmit = (): void => {
   if (passwordMismatch.value) return;
+  const campusId = form.campus_id.trim().toUpperCase();
+  if (!isReset.value) {
+    const message = campusIdError(campusId);
+    if (message) {
+      localError.value = message;
+      return;
+    }
+  }
   if (!isStrongPassword(form.password)) {
     localError.value = `密碼強度不足，${PASSWORD_RULE_HINT}`;
     return;
   }
   localError.value = "";
-  emit("submit", { name: form.name.trim(), password: form.password });
+  emit("submit", { name: form.name.trim(), campus_id: campusId, password: form.password });
 };
 </script>
 
@@ -137,7 +168,7 @@ const onSubmit = (): void => {
       </div>
 
       <p v-if="isReset" class="register-form__info">
-        {{ kind === "external" ? "輸入你的帳號（完整的電子郵件）" : "輸入註冊時使用的政大信箱" }}，我們會寄送驗證碼，驗證後即可設定新密碼。
+        {{ kind === "external" ? "輸入你的帳號（完整的電子郵件）" : "輸入你的 iNCCU 信箱" }}，我們會寄送驗證碼，驗證後即可設定新密碼。
       </p>
 
       <label v-if="kind === 'external'">
@@ -154,12 +185,12 @@ const onSubmit = (): void => {
         />
       </label>
       <label v-else>
-        電子郵件
+        iNCCU 信箱
         <div class="register-form__email">
           <input
             v-model="emailInput"
             type="text"
-            placeholder="帳號"
+            placeholder="輸入 iNCCU 的信箱"
             autocomplete="username"
             autocapitalize="off"
             spellcheck="false"
@@ -226,9 +257,25 @@ const onSubmit = (): void => {
         <input
           v-model="form.name"
           type="text"
+          maxlength="255"
           placeholder="請輸入本名"
           autocomplete="name"
           required
+        />
+      </label>
+
+      <label v-if="!isReset">
+        {{ isStudentEmail ? "學號" : "教職員編號" }}
+        <input
+          v-model="form.campus_id"
+          type="text"
+          :maxlength="isStudentEmail ? 9 : 6"
+          :placeholder="isStudentEmail ? '9 碼學號' : '6 碼教職員編號'"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          required
+          @input="localError = ''"
         />
       </label>
 
@@ -313,11 +360,7 @@ p {
   margin: 0;
 }
 
-h1 {
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
+
 
 .register-form__body {
   display: grid;
@@ -327,7 +370,7 @@ h1 {
 .register-form__kinds {
   display: flex;
   gap: 24px;
-  box-shadow: inset 0 -1px 0 #000;
+  box-shadow: inset 0 -1px 0 var(--ui-accent);
 }
 
 .register-form .register-form__kind {
@@ -336,18 +379,18 @@ h1 {
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 15px;
 }
 
 .register-form .register-form__kind:hover:not(:disabled) {
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
 }
 
 .register-form .register-form__kind--active {
-  border-bottom-color: #000;
-  color: #000;
+  border-bottom-color: var(--ui-border);
+  color: var(--ui-text);
 }
 
 .register-form__steps {
@@ -357,19 +400,19 @@ h1 {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  color: #8a8a8a;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
 .register-form__step--active {
-  color: #000;
+  color: var(--ui-text);
   font-weight: 700;
 }
 
 .register-form__info {
   font-size: 14px;
   line-height: 1.6;
-  color: #5f5f5f;
+  color: var(--ui-text-muted);
 }
 
 label {
@@ -383,10 +426,10 @@ input {
   width: 100%;
   padding: 5px 0;
   border: 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
   border-radius: 0;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font: inherit;
   outline: none;
 }
@@ -399,7 +442,7 @@ input:focus {
 .register-form__email {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .register-form__password:focus-within,
@@ -414,9 +457,12 @@ input:focus {
   min-width: 0;
 }
 
+/* 信箱後綴：粗體加大，讓使用者清楚只要輸入 @ 前面的部分 */
 .register-form__domain {
   padding-left: 8px;
-  font-weight: 400;
+  color: var(--ui-text);
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -439,7 +485,7 @@ input:focus {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 400;
   text-decoration: underline;
@@ -459,7 +505,7 @@ input:focus {
   border: 0;
   padding: 0 0 0 12px;
   background: transparent;
-  color: #000;
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -476,14 +522,14 @@ input:focus {
   margin: 0;
   font-size: 14px;
   font-weight: 400;
-  color: #ff0000;
+  color: var(--ui-danger);
 }
 
 button {
   min-height: 30px;
   padding: 10px 20px;
-  border: 1px solid #000;
-  background: #000;
+  border: 1px solid var(--ui-action);
+  background: var(--ui-action);
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -491,8 +537,8 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 button:disabled {
@@ -501,15 +547,16 @@ button:disabled {
 }
 
 .register-form__error {
+  border-radius: var(--ui-radius);
   padding: 14px;
-  border: 2px solid #ff0000;
+  border: 2px solid var(--ui-danger);
   font-size: 14px;
-  color: #ff0000;
+  color: var(--ui-danger);
 }
 
 .register-form__back {
   justify-self: center;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   text-underline-offset: 4px;
 }

@@ -9,6 +9,7 @@ import {
   getOneUser,
   rejectEnrollment
 } from "@/modules/admin/api/admin.api";
+import { usePendingEnrollmentCount } from "@/modules/admin/composables/usePendingEnrollmentCount";
 import { toAdminErrorMessage } from "@/modules/admin/constants";
 import type { AdminUserDetail } from "@/modules/admin/types/admin.types";
 import type { EnrollmentState } from "@/modules/auth/types/auth.types";
@@ -71,10 +72,11 @@ const handleExtend = async (): Promise<void> => {
   await reloadAfterReview();
 };
 
-const backTo = computed(() => ({
-  name: "admin-users",
-  query: { tab: review.value ? "enrollment" : (user.value?.role ?? "admin") }
-}));
+// 從在學驗證頁點進來（?from=enrollments）就回在學驗證，否則回所有使用者的角色分頁
+const fromEnrollments = route.query.from === "enrollments";
+const backTo = computed(() =>
+  fromEnrollments ? { name: "admin-enrollments" } : { name: "admin-users", query: { tab: user.value?.role ?? "normal" } }
+);
 
 const loadUser = async (): Promise<void> => {
   user.value = await getOneUser(userId);
@@ -124,7 +126,11 @@ const reason = ref("");
 const deciding = ref(false);
 const result = ref("");
 
+const { refresh: refreshPendingEnrollments } = usePendingEnrollmentCount();
+
 const reloadAfterReview = async (): Promise<void> => {
+  // 通過、退回、延長之後，側邊欄的待審人數也要更新
+  void refreshPendingEnrollments();
   try {
     await loadUser();
   } catch (err) {
@@ -172,7 +178,7 @@ const handleReject = async (): Promise<void> => {
 
 <template>
   <section class="user-detail">
-    <RouterLink class="user-detail__back" :to="backTo">← 所有使用者</RouterLink>
+    <RouterLink class="user-detail__back" :to="backTo">← {{ fromEnrollments ? "在學驗證" : "所有使用者" }}</RouterLink>
 
     <p v-if="loading">載入中...</p>
     <p v-else-if="pageError" class="user-detail__error">{{ pageError }}</p>
@@ -196,7 +202,7 @@ const handleReject = async (): Promise<void> => {
         </div>
         <template v-if="enrollment">
           <div class="info__row">
-            <dt>學號</dt>
+            <dt>人員編號</dt>
             <dd>{{ enrollment.campus_id }}</dd>
           </div>
           <div class="info__row">
@@ -313,7 +319,7 @@ const handleReject = async (): Promise<void> => {
 
 .user-detail__back {
   justify-self: start;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -332,10 +338,6 @@ const handleReject = async (): Promise<void> => {
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 h2 {
@@ -346,32 +348,33 @@ h2 {
 
 .user-detail__error {
   margin: 0;
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .user-detail__result {
+  border-radius: var(--ui-radius);
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   font-weight: 700;
 }
 
 .info {
   margin: 0;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--ui-border);
 }
 
 .info__row {
   display: grid;
   grid-template-columns: 96px 1fr;
   gap: 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid #000;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .info dt {
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 
@@ -383,10 +386,11 @@ h2 {
 }
 
 .review {
+  border-radius: var(--ui-radius);
   display: grid;
   gap: 18px;
   padding: 20px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
 }
 
 
@@ -396,13 +400,14 @@ h2 {
 
 
 .review__file {
+  border-radius: var(--ui-radius);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid #d8d8d8;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -414,12 +419,12 @@ h2 {
 }
 
 .review__reason strong {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .review__reason textarea {
   padding: 10px 12px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font: inherit;
   font-size: 14px;
   line-height: 1.6;
@@ -444,9 +449,9 @@ h2 {
   justify-content: center;
   min-height: 38px;
   padding: 8px 20px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -454,22 +459,22 @@ h2 {
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .button--danger {
-  border-color: #c00;
-  color: #c00;
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
 }
 
 .button--danger:hover:not(:disabled) {
-  background: #c00;
+  background: var(--ui-danger);
   color: #fff;
 }
 
@@ -479,7 +484,7 @@ h2 {
 }
 
 .expired {
-  color: #c00;
+  color: var(--ui-danger);
 }
 
 .extend {
@@ -490,9 +495,9 @@ h2 {
 
 .extend__select {
   min-width: 140px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   padding: 8px 10px;
-  background: #fff;
+  background: var(--ui-panel);
   font: inherit;
   font-size: 14px;
 }
@@ -500,7 +505,7 @@ h2 {
 .muted {
   margin: 0;
   font-weight: 400;
-  color: #777;
+  color: var(--ui-text-muted);
   font-size: 14px;
 }
 </style>

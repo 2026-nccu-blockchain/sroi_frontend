@@ -16,7 +16,7 @@ import InterviewUploadDialog from "@/modules/workspace/components/InterviewUploa
 import ProjectPhaseBadge from "@/modules/workspace/components/ProjectPhaseBadge.vue";
 import ProjectReviewDialog from "@/modules/workspace/components/ProjectReviewDialog.vue";
 import StakeholderDialog from "@/modules/workspace/components/StakeholderDialog.vue";
-import { projectReturnQuery } from "@/modules/workspace/composables/useProjectPhaseTab";
+import { projectReturnQuery } from "@/modules/workspace/composables/useProjectFilters";
 import { useVerifiedGroups } from "@/modules/workspace/composables/useVerifiedGroups";
 import { getProjectPhase, toProjectErrorMessage } from "@/modules/workspace/constants";
 import { useProjectStore } from "@/modules/workspace/store/project.store";
@@ -33,6 +33,7 @@ import { ApiError } from "@/shared/api/error-handler";
 import { HttpError } from "@/shared/api/http";
 import BaseModal from "@/shared/components/BaseModal.vue";
 import DateInput from "@/shared/components/DateInput.vue";
+import { totalCostsTwd } from "@/modules/workspace/utils/projectCosts";
 import { useDeleteConfirm } from "@/shared/composables/useDeleteConfirm";
 import DeleteConfirmDialog from "@/shared/components/DeleteConfirmDialog.vue";
 import { useUnsavedChanges } from "@/shared/composables/useUnsavedChanges";
@@ -68,6 +69,10 @@ const savedMessage = ref("");
 const uploadingInterviewFile = ref(false);
 const interviewFiles = ref<DraftInterviewFile[]>([]);
 const projectForms = ref<LinkedProjectForm[]>([]);
+const formGroups = computed(() => [
+  { id: "shared", title: "專案共用表單", forms: projectForms.value.filter((form) => !form.stakeholder_id) },
+  { id: "stakeholder", title: "利害關係人表單", forms: projectForms.value.filter((form) => form.stakeholder_id) }
+].filter((group) => group.forms.length));
 const formsByStakeholder = computed(() => {
   const forms = new Map<string, LinkedProjectForm>();
   for (const form of projectForms.value) {
@@ -167,8 +172,8 @@ const backTo = computed(() => {
       ? { name: "admin-group-detail", params: { groupId: ownerGroupId.value }, query }
       : { name: "admin-groups" };
   }
-  if (fromReview.value) return { name: "dashboard", query: { tab: "review" } };
-  if (fromDatabase.value) return { name: "dashboard" };
+  if (fromReview.value) return { name: "project-catalog", query: { tab: "review" } };
+  if (fromDatabase.value) return { name: "project-catalog" };
   const query = phaseQuery.value;
   return ownerGroupId.value
     ? { name: "group-detail", params: { groupId: ownerGroupId.value }, query }
@@ -178,7 +183,7 @@ const backLabel = computed(() =>
   fromAdmin.value
     ? "← 返回所有專案"
     : fromAdminGroup.value ? "← 返回群組"
-    : fromDatabase.value ? "← 返回共用資料庫" : ownerGroupId.value ? "← 返回群組" : "← 返回我的專案"
+    : fromDatabase.value ? "← 返回專案資料庫" : ownerGroupId.value ? "← 返回群組" : "← 返回我的專案"
 );
 // 編輯時只有群組專案顯示所屬群組
 const ownerLabel = computed(() => `群組・${titleOf(ownerGroupId.value)}`);
@@ -221,13 +226,10 @@ const uploadDialogOpen = ref(false);
 const uploadFailure = ref("");
 const TOO_LARGE_MESSAGE = "檔案超過 10 MB 上限，請壓縮或拆分後再上傳。";
 
-const stakeholderCost = (stakeholder: StakeholderDraft): number =>
-  stakeholder.costs.reduce((total, cost) => total + Number(cost.price) * Number(cost.quantity), 0);
+const stakeholderCost = (stakeholder: StakeholderDraft): number | null => totalCostsTwd(stakeholder.costs);
 
 // 總成本是所有利害關係人的成本加總；儲存前先在畫面上試算，儲存後的值以後端加總為準
-const totalCost = computed(() =>
-  namedStakeholders.value.reduce((total, stakeholder) => total + stakeholderCost(stakeholder), 0)
-);
+const totalCost = computed(() => totalCostsTwd(namedStakeholders.value.flatMap((stakeholder) => stakeholder.costs)));
 
 const formTitleOf = (formId: string | null): string =>
   formId ? projectForms.value.find((form) => form.form_id === formId)?.title || "未命名表單" : "不指定";
@@ -265,6 +267,9 @@ const hydrate = (project: WorkspaceProject): void => {
         cost_id: cost.cost_id,
         name: cost.name,
         price: Number(cost.price),
+        currency: cost.currency ?? "TWD",
+        exchange_rate_month: cost.exchange_rate_month ?? null,
+        exchange_rate: cost.exchange_rate ?? null,
         quantity: Number(cost.quantity),
         funding_source: cost.funding_source
       }))
@@ -391,8 +396,9 @@ const removeStakeholder = async (index: number): Promise<void> => {
   interviewFiles.value = interviewFiles.value.filter((file) => file.stakeholderKey !== target.key);
 };
 
-const formatMoney = (value: number | string): string =>
-  `${Number(value || 0).toLocaleString("zh-TW")} 元`;
+const formatMoney = (value: number | string | null): string => value === null
+  ? "儲存後換算"
+  : `${Number(value || 0).toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 元`;
 
 const normalizedPayload = (): ProjectPayload => ({
   name: draft.name.trim(),
@@ -415,6 +421,8 @@ const normalizedPayload = (): ProjectPayload => ({
       cost_id: cost.cost_id,
       name: cost.name.trim(),
       price: Number(cost.price),
+      currency: cost.currency,
+      exchange_rate_month: cost.exchange_rate_month,
       quantity: Number(cost.quantity),
       funding_source: cost.funding_source.trim()
     })),
@@ -591,7 +599,7 @@ const submitReview = async (approved: boolean): Promise<void> => {
     await reviewProject(projectId.value, approved);
     reviewDialogOpen.value = false;
     // 審核完就回到審核專案分頁；不同意後資料庫編輯者也看不到這個專案了
-    await router.push({ name: "dashboard", query: { tab: "review" } });
+    await router.push({ name: "project-catalog", query: { tab: "review" } });
   } catch (caught) {
     error.value = toProjectErrorMessage(caught, "審核失敗");
     reviewDialogOpen.value = false;
@@ -609,29 +617,6 @@ const canCreateForm = computed(() => !isNew.value && !saving.value);
 const createProjectForm = async (): Promise<void> => {
   if (!canCreateForm.value) return;
   await router.push({ name: "form-builder-new", params: { projectId: projectId.value } });
-};
-
-
-const createAndLinkForm = async (): Promise<void> => {
-  console.log("按鈕有被點擊");
-
-  try {
-    const project = await persist();
-    console.log("儲存專案結果：", project);
-
-    if (!project) {
-      alert("專案儲存沒有成功，請檢查必填欄位或 API");
-      return;
-    }
-
-    await router.push({
-      name: "form-builder-new",
-      params: { projectId: project.project_id }
-    });
-  } catch (error) {
-    console.error("建立表單失敗：", error);
-    alert("建立表單失敗，請查看 Console");
-  }
 };
 
 const openProjectForm = async (form: LinkedProjectForm): Promise<void> => {
@@ -683,65 +668,62 @@ onMounted(async () => {
 
 <template>
   <section class="project-editor">
-    <div class="editor-sticky">
-      <header class="editor-header">
-        <div>
-          <RouterLink class="back-link" :to="backTo">{{ backLabel }}</RouterLink>
-          <p class="eyebrow">專案工作區</p>
-          <div class="editor-title">
-            <h1>{{ loadFailed ? "無法開啟專案" : isNew ? "新增專案" : readOnly ? "檢視專案" : "編輯專案" }}</h1>
-            <ProjectPhaseBadge v-if="projectPhase" :phase="projectPhase" />
-            <div v-if="!loadFailed" class="tab-bar" role="tablist" aria-label="專案工作區分頁">
-              <button
-                v-for="tab in EDITOR_TABS"
-                :key="tab.key"
-                type="button"
-                class="tab-bar__item"
-                :class="{ 'tab-bar__item--active': activeTab === tab.key }"
-                role="tab"
-                :aria-selected="activeTab === tab.key"
-                :disabled="isNew && tab.key !== 'info'"
-                :title="isNew && tab.key !== 'info' ? '新增專案後才能使用' : undefined"
-                @click="activeTab = tab.key"
-              >{{ tab.label }}</button>
-            </div>
-          </div>
+    <header class="editor-header">
+      <div class="editor-heading">
+        <RouterLink class="back-link" :to="backTo">{{ backLabel }}</RouterLink>
+        <div class="editor-title">
+          <h1>{{ loadFailed ? "無法開啟專案" : isNew ? "新增專案" : draft.name.trim() || "專案" }}</h1>
+          <ProjectPhaseBadge v-if="projectPhase" :phase="projectPhase" />
         </div>
-        <div v-if="!loadFailed" class="editor-header__actions">
-          <span v-if="isDirty && !isNew" class="dirty-hint">● 有未儲存的修改</span>
-          <div class="editor-header__buttons">
-            <button
-              v-if="canMakePublic"
-              class="secondary-button"
-              type="button"
-              :disabled="saving || loading || makingPublic || isDirty"
-              :title="isDirty ? '請先儲存修改再公開' : undefined"
-              @click="makePublicDialogOpen = true"
-            >公開給群組</button>
-            <button
-              v-if="canClose"
-              class="secondary-button"
-              type="button"
-              :disabled="saving || loading || closing || isDirty"
-              :title="isDirty ? '請先儲存修改再結案' : undefined"
-              @click="closeDialogOpen = true"
-            >結案此專案</button>
-            <button v-if="!readOnly" class="primary-button" type="button" :disabled="saving || loading || nameMissing" @click="persist">
-              {{ saving ? (isNew ? "新增中…" : "儲存中…") : (isNew ? "新增專案" : "儲存專案") }}
-            </button>
-            <button v-if="canPublish" class="primary-button" type="button" :disabled="publishing" @click="publishDialogOpen = true">
-              發布至資料庫
-            </button>
-            <button v-if="canReview" class="primary-button" type="button" :disabled="reviewing" @click="reviewDialogOpen = true">
-              審核
-            </button>
-          </div>
+      </div>
+      <div v-if="!loadFailed" class="editor-header__actions">
+        <span v-if="isDirty && !isNew" class="dirty-hint">● 有未儲存的修改</span>
+        <div class="editor-header__buttons">
+          <button
+            v-if="canMakePublic"
+            class="secondary-button"
+            type="button"
+            :disabled="saving || loading || makingPublic || isDirty"
+            :title="isDirty ? '請先儲存修改再公開' : undefined"
+            @click="makePublicDialogOpen = true"
+          >公開給群組</button>
+          <button
+            v-if="canClose"
+            class="secondary-button"
+            type="button"
+            :disabled="saving || loading || closing || isDirty"
+            :title="isDirty ? '請先儲存修改再結案' : undefined"
+            @click="closeDialogOpen = true"
+          >結案此專案</button>
+          <button v-if="!readOnly" class="primary-button" type="button" :disabled="saving || loading || nameMissing" @click="persist">
+            {{ saving ? (isNew ? "新增中…" : "儲存中…") : (isNew ? "新增專案" : "儲存專案") }}
+          </button>
+          <button v-if="canPublish" class="primary-button" type="button" :disabled="publishing" @click="publishDialogOpen = true">
+            發布至資料庫
+          </button>
+          <button v-if="canReview" class="primary-button" type="button" :disabled="reviewing" @click="reviewDialogOpen = true">
+            審核
+          </button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <p v-if="error" class="message message--error">{{ error }}</p>
-      <p v-if="savedMessage" class="message message--success">{{ savedMessage }}</p>
-    </div>
+    <div class="project-workspace" :class="{ 'project-workspace--with-nav': !loadFailed && !isNew }">
+      <nav v-if="!loadFailed && !isNew" class="tab-bar" aria-label="專案工作區分頁">
+        <button
+          v-for="tab in EDITOR_TABS"
+          :key="tab.key"
+          type="button"
+          class="tab-bar__item"
+          :class="{ 'tab-bar__item--active': activeTab === tab.key }"
+          :aria-current="activeTab === tab.key ? 'page' : undefined"
+          @click="activeTab = tab.key"
+        >{{ tab.label }}</button>
+      </nav>
+
+      <div class="project-workspace__content">
+        <p v-if="error" class="message message--error">{{ error }}</p>
+        <p v-if="savedMessage" class="message message--success">{{ savedMessage }}</p>
 
     <p v-if="loading" class="message">專案載入中…</p>
 
@@ -758,11 +740,11 @@ onMounted(async () => {
       </p>
       <p v-else-if="isViewer" class="message">你在這個群組是檢視者，只能查看專案內容。</p>
 
-      <fieldset class="plain-fieldset" :disabled="readOnly">
-      <section v-show="activeTab === 'info'" class="editor-card">
+      <fieldset v-show="activeTab === 'info'" class="plain-fieldset" :disabled="readOnly">
+      <section class="editor-card">
         <div class="section-heading">
-          <div><span>01</span><h2>專案資料</h2></div>
-          <p>{{ isNew ? "先填寫基本資料，新增專案後即可設定成本、利害關係人與表單。" : "這些資料會顯示在專案總覽。" }}</p>
+          <h2>專案資料</h2>
+          <p v-if="isNew">先填寫基本資料，新增專案後即可設定成本、利害關係人與表單。</p>
         </div>
         <div class="field-grid">
           <label class="field field--wide">專案名稱（必填）<input v-model="draft.name" maxlength="255" placeholder="請輸入專案名稱" required /></label>
@@ -798,8 +780,8 @@ onMounted(async () => {
 
       <!-- 利害關係人改在彈窗裡編輯，不放進 fieldset：檢視者也要能按名稱打開彈窗 -->
       <section v-if="!isNew" v-show="activeTab === 'stakeholders'" class="editor-card">
-        <div class="section-heading section-heading--action">
-          <div><span>02</span><h2>利害關係人</h2></div>
+        <div class="section-heading">
+          <h2>利害關係人</h2>
           <button v-if="!readOnly" class="secondary-button" type="button" @click="openStakeholderDialog()">＋ 新增利害關係人</button>
         </div>
         <p v-if="!draft.stakeholders.length" class="empty-state">尚未設定利害關係人。</p>
@@ -921,8 +903,8 @@ onMounted(async () => {
       />
 
       <section v-if="!isNew" v-show="activeTab === 'interviews'" class="editor-card">
-        <div class="section-heading section-heading--action">
-          <div><span>03</span><h2>訪綱附件</h2></div>
+        <div class="section-heading">
+          <h2>訪綱附件</h2>
           <button
             v-if="!readOnly && interviewFilter"
             class="secondary-button"
@@ -961,79 +943,94 @@ onMounted(async () => {
 
       <section v-if="!isNew" v-show="activeTab === 'forms'" class="editor-card">
         <div class="section-heading">
-          <div><span>04</span><h2>專案表單</h2></div>
-          <button v-if="!readOnly" class="secondary-button" type="button" :disabled="!canCreateForm" @click="createProjectForm">＋ 新增表單</button>
+          <h2>專案表單</h2>
+          <button v-if="!readOnly" class="primary-button" type="button" :disabled="!canCreateForm" @click="createProjectForm">＋ 新增共用表單</button>
         </div>
-        <div v-for="form in projectForms" :id="`project-form-${form.form_id}`" :key="form.form_id" tabindex="-1"
-          class="linked-form-card" :class="{ 'linked-form-card--focused': focusedFormId === form.form_id }">
-          <div>
-            <strong>{{ form.title || "未命名表單" }}</strong>
-            <small v-if="form.stakeholder_id && stakeholderNameOf(form.stakeholder_id)">
-              利害關係人 · {{ stakeholderNameOf(form.stakeholder_id) }}
-            </small>
-            <span :class="{ 'form-status--published': form.status === 'published' }">
-              {{ form.status === "published" ? "已發布" : form.status === "closed" ? "已關閉" : "編輯中" }}
-            </span>
-          </div>
-          <div class="form-actions">
-            <button class="secondary-button" type="button" @click="openProjectForm(form)">{{ readOnly ? "檢視表單 →" : "編輯表單 →" }}</button>
-            <button v-if="form.status === 'published'" class="secondary-button" type="button" @click="openResponses(form)">查看回覆與結果</button>
-          </div>
-        </div>
+        <section v-for="group in formGroups" :key="group.id" class="linked-form-group" :aria-labelledby="`forms-${group.id}`">
+          <header class="linked-form-group__heading">
+            <h3 :id="`forms-${group.id}`">{{ group.title }}</h3>
+            <small>{{ group.forms.length }} 份</small>
+          </header>
+          <article v-for="form in group.forms" :id="`project-form-${form.form_id}`" :key="form.form_id" tabindex="-1"
+            class="linked-form-card" :class="{ 'linked-form-card--focused': focusedFormId === form.form_id }">
+            <div>
+              <div class="linked-form-card__title">
+                <strong>{{ form.title || "未命名表單" }}</strong>
+                <span :class="{ 'form-status--published': form.status === 'published' }">
+                  {{ form.status === "published" ? "已發布" : form.status === "closed" ? "已關閉" : "編輯中" }}
+                </span>
+              </div>
+              <small v-if="form.stakeholder_id && stakeholderNameOf(form.stakeholder_id)">
+                {{ stakeholderNameOf(form.stakeholder_id) }}
+              </small>
+            </div>
+            <div class="form-actions">
+              <button class="secondary-button" type="button" @click="openProjectForm(form)">{{ readOnly ? "檢視表單" : "編輯表單" }}</button>
+              <button v-if="form.status === 'published'" class="secondary-button" type="button" @click="openResponses(form)">查看回覆</button>
+            </div>
+          </article>
+        </section>
         <div v-if="!projectForms.length" class="form-linker">
           <p>這個專案還沒有表單。儲存利害關係人後會建立專屬表單，也可以新增專案共用表單。</p>
         </div>
         <p v-if="projectForms.some((form) => form.status === 'draft')" class="form-hint">可在表單編輯器同步後續新增的成果區塊。</p>
       </section>
     </template>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.project-editor { display: grid; gap: 24px; color: #161616; }
-/* 標題、儲存按鈕、分頁、訊息一起凍結在最上方；往上延伸蓋住 MainLayout 的上方留白，捲動時內容不會從縫隙露出 */
-.editor-sticky { position: sticky; top: 0; z-index: 10; display: grid; gap: 14px; margin-top: -30px; padding: 30px 0 14px; background: #fff; border-bottom: 1px solid #ddd; }
-/* 分頁跟標題在同一列，和標題之間多留一點距離 */
-.tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 12px; }
-.tab-bar__item { border: 1px solid #111; padding: 6px 14px; background: #fff; color: #111; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.tab-bar__item--active { background: #111; color: #fff; }
-.tab-bar__item:disabled { border-color: #ccc; color: #999; }
-.editor-header { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding-bottom: 16px; border-bottom: 2px solid #111; }
-.back-link { display: inline-block; margin-bottom: 12px; color: #555; font-size: 14px; text-decoration: none; }
-.eyebrow { margin: 0 0 8px; font-size: 14px; font-weight: 800; letter-spacing: .15em; }
+.project-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; color: var(--ui-text); }
+.project-workspace { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.project-workspace__content { display: grid; min-width: 0; gap: 16px; }
+.tab-bar { display: flex; overflow-x: auto; box-shadow: inset 0 -1px var(--ui-border); }
+.tab-bar__item { flex: 1 0 auto; min-height: 44px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px clamp(5px, 1vw, 14px); background: transparent; color: var(--ui-text-muted); font: inherit; font-size: clamp(14px, 1.6vw, 16px); font-weight: 650; white-space: nowrap; }
+.tab-bar__item:hover { color: var(--ui-text); }
+.tab-bar__item:focus-visible { outline-offset: -3px; }
+.tab-bar__item--active, .tab-bar__item--active:hover { border-bottom-color: var(--ui-accent); color: var(--ui-accent); font-weight: 750; }
+@media (min-width: 980px) {
+  .project-workspace--with-nav { grid-template-columns: 188px minmax(0, 1fr); gap: 20px; }
+  .tab-bar { position: sticky; top: calc(var(--ui-topbar-height) + 20px); display: grid; gap: 4px; overflow: visible; box-shadow: inset 1px 0 var(--ui-border); }
+  .tab-bar__item { border-bottom: 0; border-inline-start: 2px solid transparent; padding-inline: 14px; text-align: start; }
+  .tab-bar__item--active, .tab-bar__item--active:hover { border-inline-start-color: var(--ui-accent); }
+}
+.editor-header { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
+.editor-heading { min-width: 0; }
+.back-link { display: inline-block; margin-bottom: 12px; color: var(--ui-text-muted); font-size: 14px; text-decoration: none; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 24px; letter-spacing: -.05em; }
-h2 { font-size: 18px; }
-.primary-button, .secondary-button, .remove-button { min-height: 40px; border: 1px solid #111; padding: 8px 14px; background: #fff; color: #111; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
-.primary-button { background: #111; color: #fff; }
+h1 { line-height: 1.25; overflow-wrap: anywhere; }
+h2 { font-size: var(--ui-section-title); }
+.primary-button, .secondary-button, .remove-button { min-height: 40px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 8px 14px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.primary-button { border-color: var(--ui-action); background: var(--ui-action); color: #fff; }
+.primary-button:hover:not(:disabled) { background: var(--ui-action-hover); }
+.secondary-button:hover:not(:disabled) { background: var(--ui-subtle); }
 button:disabled { cursor: not-allowed; opacity: .5; }
 .editor-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-/* 未儲存提示在按鈕上方，按鈕維持跟標題、分頁同一列 */
-.editor-header__actions { display: grid; flex: none; justify-items: end; gap: 6px; }
-.editor-header__buttons { display: flex; align-items: center; gap: 8px; }
+.editor-header__actions { display: grid; justify-items: end; gap: 6px; }
+.editor-header__buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .editor-header__buttons .primary-button,
 .editor-header__buttons .secondary-button { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; text-decoration: none; }
-.dirty-hint { color: #8a5a00; font-size: 13px; font-weight: 700; white-space: nowrap; }
-.message { padding: 12px 14px; border: 1px solid #ccc; }
-.message--error { border-color: #bd7676; color: #8c2020; }
-.message--success { border-color: #87aa8c; color: #286133; }
-.message--closed { border-color: #c9b5d6; background: #faf7fc; color: #5d3f73; }
-.message--draft { border-color: #d9c98a; background: #fdfaee; color: #6b5a14; }
-.field-hint { color: #777; font-size: 13px; font-weight: 400; }
+.dirty-hint { color: var(--ui-warning); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.message { border-radius: var(--ui-radius); padding: 12px 14px; border: 1px solid var(--ui-border); }
+.message--error { border-color: var(--ui-danger-border); color: var(--ui-danger); }
+.message--success { border-color: #87aa8c; color: var(--ui-success); }
+.message--closed { border-color: var(--ui-accent-border); background: var(--ui-canvas); color: var(--ui-accent); }
+.message--draft { border-color: #d9c98a; background: var(--ui-warning-soft); color: var(--ui-warning); }
+.field-hint { color: var(--ui-text-muted); font-size: 14px; font-weight: 400; }
 .plain-fieldset { display: grid; gap: 24px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.owner-label { overflow: hidden; border: 1px solid #e3e3e3; padding: 11px 12px; background: #f7f7f7; color: #111; font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-.editor-card { display: grid; gap: 22px; padding: 26px; border: 1px solid #d8d8d8; background: #fff; }
-.section-heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid #ddd; }
-.section-heading > div { display: flex; align-items: center; gap: 12px; }
-.section-heading span { color: #888; font-size: 14px; font-weight: 800; }
-.section-heading p { max-width: 440px; color: #666; font-size: 14px; line-height: 1.6; }
+.owner-label { border-radius: var(--ui-radius); overflow: hidden; border: 1px solid var(--ui-border); padding: 11px 12px; background: var(--ui-subtle); color: var(--ui-text); font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.editor-card { display: grid; gap: 22px; padding: 26px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); }
+.section-heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--ui-border); }
+.section-heading p { max-width: 440px; color: var(--ui-text-muted); font-size: 14px; line-height: 1.6; }
 .field-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 18px; }
 .upload-target { max-width: 320px; }
 .field--wide { grid-column: 1 / -1; }
-.field { display: grid; gap: 7px; color: #555; font-size: 14px; font-weight: 700; }
-.field input, .field select, .field textarea, .field .date-input { width: 100%; border: 1px solid #ccc; border-radius: 0; padding: 11px 12px; background: #fff; color: #111; font: inherit; font-size: 14px; outline: none; }
-.field input:focus, .field select:focus, .field textarea:focus, .field .date-input:focus-within { border-color: #111; }
-.stakeholder-card { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid #eee; }
+.field { display: grid; gap: 7px; color: var(--ui-text-muted); font-size: 14px; font-weight: 700; }
+.field input, .field select, .field textarea, .field .date-input { width: 100%; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 11px 12px; background: var(--ui-panel); color: var(--ui-text); font: inherit; font-size: 14px; }
+.field input:focus, .field select:focus, .field textarea:focus, .field .date-input:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent-soft); }
+.stakeholder-card { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--ui-border); }
 .stakeholder-card__body { display: grid; gap: 12px; min-width: 0; }
 .stakeholder-card__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stakeholder-card__title h3 { margin-right: 4px; font-size: 17px; }
@@ -1053,59 +1050,79 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 .stakeholder-name:hover,
 .stakeholder-name:focus-visible { text-decoration-color: currentColor; }
-.stakeholder-chip { padding: 3px 9px; border: 1px solid #111; font-size: 13px; font-weight: 700; }
-.stakeholder-chip--type { border-color: #765292; color: #68447f; }
-.stakeholder-card__muted { color: #999; font-size: 14px; }
+.stakeholder-chip { padding: 3px 9px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); font-size: 14px; font-weight: 700; }
+.stakeholder-chip--type { border-color: var(--ui-accent-border); background: var(--ui-canvas); color: var(--ui-accent); }
+.stakeholder-card__muted { color: var(--ui-text-muted); font-size: 14px; }
 .stakeholder-card__meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; font-size: 14px; }
 .stakeholder-card__meta div { display: flex; gap: 8px; min-width: 0; }
-.stakeholder-card__meta dt { color: #888; font-weight: 700; }
+.stakeholder-card__meta dt { color: var(--ui-text-muted); font-weight: 700; }
 .stakeholder-card__meta dd { margin: 0; overflow-wrap: anywhere; }
 .stakeholder-card__notes { flex-basis: 100%; }
 .stakeholder-card__notes dd { white-space: pre-wrap; }
-.outcome-tags--static span { padding: 5px 11px; border-radius: 999px; background: #f0e8f4; color: #6d4688; font-size: 14px; font-weight: 700; }
-.stakeholder-number { padding-top: 3px; color: #999; font-size: 14px; }
+.outcome-tags--static span { padding: 5px 11px; border-radius: var(--ui-radius-pill); background: var(--ui-accent-soft); color: var(--ui-accent); font-size: 14px; font-weight: 700; }
+.stakeholder-number { padding-top: 3px; color: var(--ui-text-muted); font-size: 14px; }
 .stakeholder-actions { display: grid; gap: 7px; }
-.stakeholder-actions small { align-self: center; color: #666; font-size: 13px; }
+.stakeholder-actions small { align-self: center; color: var(--ui-text-muted); font-size: 14px; }
 .stakeholder-form-link { display: grid; place-items: center; text-decoration: none; }
-.stakeholder-form-link:hover { background: #f4f4f4; }
-.sroi-link { display: grid; min-height: 40px; box-sizing: border-box; place-items: center; border: 1px solid #111; padding: 8px 12px; background: #111; color: #fff; font-size: 14px; font-weight: 750; text-align: center; text-decoration: none; white-space: nowrap; }
-.sroi-link:hover, .sroi-link:focus-visible { background: #fff; color: #111; }
+.stakeholder-form-link:hover { background: var(--ui-subtle); }
+.sroi-link { display: grid; min-height: 40px; place-items: center; border: 1px solid var(--ui-action); border-radius: var(--ui-radius); padding: 8px 12px; background: var(--ui-action); color: #fff; font-size: 14px; font-weight: 750; text-align: center; text-decoration: none; white-space: nowrap; }
+.sroi-link:hover { background: var(--ui-action-hover); }
 /* 會刪掉資料的按鈕：紅框，滑過變紅底 */
-.remove-button { border-color: #c00; color: #c00; }
-.remove-button:hover { background: #c00; color: #fff; }
-.empty-state { padding: 24px; background: #f7f7f7; color: #666; text-align: center; }
-.cost-total { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 16px; background: #111; color: #fff; }
+.remove-button { border-color: var(--ui-danger); color: var(--ui-danger); }
+.remove-button:hover { background: var(--ui-danger); color: #fff; }
+.empty-state { border-radius: var(--ui-radius); padding: 24px; background: var(--ui-subtle); color: var(--ui-text-muted); text-align: center; }
+.cost-total { border-radius: var(--ui-radius); display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 16px; background: var(--ui-action); color: #fff; }
 .cost-total span { font-size: 14px; font-weight: 700; }
 .cost-total strong { font-size: 18px; }
-.project-sroi-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 16px; border: 1px solid #111; }
+.project-sroi-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-canvas); }
 .project-sroi-summary h3 { margin-bottom: 6px; font-size: 15px; }
-.project-sroi-summary p { color: #555; font-size: 14px; line-height: 1.6; }
-.project-sroi-summary strong { font-size: 22px; white-space: nowrap; }
+.project-sroi-summary p { color: var(--ui-text-muted); font-size: 14px; line-height: 1.6; }
+.project-sroi-summary strong { color: var(--ui-accent); font-size: 22px; white-space: nowrap; }
 .outcome-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.upload-hint { margin: -8px 0 0; color: #888; font-size: 14px; }
+.upload-hint { margin: -8px 0 0; color: var(--ui-text-muted); font-size: 14px; }
 .upload-failure { display: grid; gap: 14px; width: min(420px, calc(100vw - 72px)); }
-.upload-failure h2 { margin: 0; color: #a12626; font-size: 20px; }
-.upload-failure p { margin: 0; color: #333; line-height: 1.6; }
+.upload-failure h2 { margin: 0; color: var(--ui-danger); font-size: 20px; }
+.upload-failure p { margin: 0; color: var(--ui-text); line-height: 1.6; }
 .upload-failure button { justify-self: end; }
-.file-list { display: grid; border-top: 1px solid #ddd; }
-.file-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #eee; }
+.file-list { display: grid; border-top: 1px solid var(--ui-border); }
+.file-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--ui-border); }
 .file-row div { display: grid; min-width: 0; gap: 4px; }
 .file-row strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.file-row span { color: #888; font-size: 14px; }
+.file-row span { color: var(--ui-text-muted); font-size: 14px; }
 /* 訪綱列的按鈕比卡片上的小一號 */
 .file-button { min-height: 34px; padding: 5px 14px; }
-.linked-form-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px; border: 1px solid #ded6e3; background: #faf7fc; }
+.linked-form-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-canvas); scroll-margin-top: 156px; }
+.linked-form-group { display: grid; gap: 8px; min-width: 0; }
+.linked-form-group__heading, .linked-form-card__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.linked-form-group__heading { justify-content: space-between; padding-bottom: 4px; }
+.linked-form-group__heading h3 { font-size: 16px; }
+.linked-form-group__heading small { color: var(--ui-text-muted); }
 .linked-form-card > div:first-child { display: grid; gap: 7px; }
-.linked-form-card strong { font-size: 15px; }
-.linked-form-card small { color: #5f466d; font-size: 14px; }
-.linked-form-card--focused { outline: 2px solid #765292; outline-offset: 2px; }
-.linked-form-card span { width: fit-content; padding: 4px 8px; border-radius: 999px; background: #f0e8f4; color: #765292; font-size: 14px; font-weight: 700; }
-.linked-form-card .form-status--published { background: #e5f3e8; color: #2f7140; }
+.linked-form-card strong { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.linked-form-card small { color: var(--ui-accent); font-size: 14px; }
+.linked-form-card--focused { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.linked-form-card span { width: fit-content; padding: 4px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-accent-soft); color: var(--ui-accent); font-size: 14px; font-weight: 700; }
+.linked-form-card .form-status--published { background: var(--ui-success-soft); color: var(--ui-success); }
 .form-actions { display: flex; gap: 10px; }
-.form-linker { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px; background: #f7f7f7; }
-.form-linker p { color: #666; font-size: 14px; line-height: 1.6; }
-.form-hint { margin: -10px 0 0; color: #7b647f; font-size: 14px; }
+.form-linker { border-radius: var(--ui-radius); display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px; background: var(--ui-subtle); }
+.form-linker p { color: var(--ui-text-muted); font-size: 14px; line-height: 1.6; }
+.form-hint { margin: -10px 0 0; color: var(--ui-accent); font-size: 14px; }
 @media (max-width: 900px) { .field-grid, .stakeholder-card { grid-template-columns: 1fr; } .stakeholder-number { display: none; } .stakeholder-actions { grid-auto-flow: column; justify-content: start; } }
 @media (max-width: 700px) { .linked-form-card, .form-linker, .form-actions { align-items: stretch; flex-direction: column; } }
-@media (max-width: 600px) { .tab-bar { margin-left: 0; } .editor-header__actions { justify-items: start; } .editor-header, .section-heading { align-items: stretch; flex-direction: column; } .editor-card { padding: 18px; } .outcome-composer { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .project-editor { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .editor-header, .section-heading { align-items: stretch; flex-direction: column; gap: 14px; }
+  .editor-header__actions { justify-items: stretch; }
+  .editor-header__buttons, .stakeholder-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .editor-header__buttons .primary-button, .editor-header__buttons .secondary-button,
+  .stakeholder-actions > :is(a, button), .form-actions > :is(a, button), .section-heading > button, .file-button { min-height: 44px; }
+  .editor-header__buttons .primary-button { flex: 1; justify-content: center; }
+  .editor-card { min-width: 0; padding: 16px; gap: 16px; }
+  .field-grid, .stakeholder-card, .outcome-composer { grid-template-columns: minmax(0, 1fr); }
+  .stakeholder-card__title, .linked-form-card, .outcome-tags { overflow-wrap: anywhere; }
+  .linked-form-card { scroll-margin-top: 72px; }
+  .cost-total { align-items: start; flex-direction: column; gap: 6px; }
+  .file-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .file-row > div { grid-column: 1 / -1; }
+}
 </style>

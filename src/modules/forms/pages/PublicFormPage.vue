@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import { checkPublicFormEmail, getPublicForm, submitPublicForm } from "@/modules/forms/api/forms.api";
+import ScaleAnswer from "@/modules/forms/components/ScaleAnswer.vue";
 import type { AnswerPayload, PublicFormResponse, QuestionResponse } from "@/modules/forms/types/form.types";
 import DateInput from "@/shared/components/DateInput.vue";
 
@@ -13,16 +14,11 @@ const submitting = ref(false);
 const checkingEmail = ref(false);
 const submitted = ref(false);
 const declined = ref(false);
-const consentAccepted = ref(false);
 const hasReadConsent = ref(false);
 const participantAgreed = ref(false);
-const participantName = ref("");
-const ageStatus = ref<"" | "adult" | "minor">("");
-const guardianName = ref("");
-const guardianRelationship = ref("");
-const guardianAgreed = ref(false);
 const secondaryUseAgreed = ref(false);
 const emailVerified = ref(false);
+const basicCompleted = ref(false);
 const error = ref("");
 const email = ref("");
 const answers = reactive<Record<string, string | number | string[]>>({});
@@ -30,44 +26,18 @@ const shuffledQuestions = ref<QuestionResponse[]>([]);
 const currentOutcomePageIndex = ref(0);
 
 const publicToken = computed(() => String(route.params.publicToken ?? ""));
-const allQuestions = computed(() => form.value?.pages.flatMap((page) => page.questions) ?? []);
 const respondentPage = computed(() => form.value?.pages.find((page) => page.is_respondent_info) ?? null);
 const basicQuestions = computed(() => respondentPage.value?.questions ?? []);
 const outcomePages = computed(() => form.value?.pages.filter((page) => !page.is_respondent_info) ?? []);
 const outcomeQuestions = computed(() => outcomePages.value.flatMap((page) => page.questions));
 const isBlockByBlock = computed(() => form.value?.shuffle_outcome_questions === false);
 const currentOutcomePage = computed(() => outcomePages.value[currentOutcomePageIndex.value] ?? null);
-const questions = computed(() => {
-  if (!emailVerified.value) return outcomeQuestions.value;
-  if (!isBlockByBlock.value) return shuffledQuestions.value;
-  return currentOutcomePage.value?.questions ?? [];
-});
-const submissionQuestions = computed(() => [...basicQuestions.value, ...outcomeQuestions.value]);
-
-const acceptConsent = (): void => {
-  const consent = form.value?.consent;
-  error.value = "";
-  if (!consent || !hasReadConsent.value || !participantAgreed.value) {
-    error.value = "請閱讀同意書並確認同意參與後再繼續。";
-    return;
-  }
-  if (!participantName.value.trim()) {
-    error.value = "請輸入參與者姓名作為電子簽署。";
-    return;
-  }
-  if (consent.requires_guardian && !ageStatus.value) {
-    error.value = "請選擇參與者是否已滿 18 歲。";
-    return;
-  }
-  if (consent.requires_guardian && ageStatus.value === "minor") {
-    if (!guardianName.value.trim() || !guardianRelationship.value.trim() || !guardianAgreed.value) {
-      error.value = "未滿 18 歲的參與者需要完成法定代理人資料與同意。";
-      return;
-    }
-  }
-  consentAccepted.value = true;
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
+const questions = computed(() => isBlockByBlock.value
+  ? currentOutcomePage.value?.questions ?? []
+  : shuffledQuestions.value
+);
+const submissionQuestions = computed(() => [...basicQuestions.value, ...outcomeQuestions.value]
+  .filter((question) => question.question_type !== "DS"));
 
 const declineConsent = (): void => {
   declined.value = true;
@@ -127,17 +97,15 @@ const hasAnswer = (question: QuestionResponse): boolean => {
   return value !== undefined;
 };
 
-const verifyEmail = async (): Promise<void> => {
+const acceptConsent = async (): Promise<void> => {
+  if (checkingEmail.value) return;
+  if (!hasReadConsent.value || !participantAgreed.value) {
+    error.value = "請閱讀同意書並確認同意參與後再繼續。";
+    return;
+  }
   email.value = email.value.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
     error.value = "請輸入有效的電子郵件";
-    return;
-  }
-  const missingBasic = basicQuestions.value.find((question) =>
-    question.question_type !== "DS" && question.is_required && !hasAnswer(question)
-  );
-  if (missingBasic) {
-    error.value = `請填寫必填基本資料：${missingBasic.title ?? "未命名問題"}`;
     return;
   }
   checkingEmail.value = true;
@@ -161,35 +129,39 @@ const verifyEmail = async (): Promise<void> => {
   }
 };
 
+const findMissingAnswer = (items: QuestionResponse[]): QuestionResponse | undefined =>
+  items.find((question) => question.question_type !== "DS" && !hasAnswer(question));
+
+const continueFromBasic = (): void => {
+  const missing = findMissingAnswer(basicQuestions.value);
+  if (missing) {
+    error.value = `請填寫必填基本資料：${missing.title ?? "未命名問題"}`;
+    return;
+  }
+  error.value = "";
+  basicCompleted.value = true;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
 const submit = async (): Promise<void> => {
   error.value = "";
-  const missingRequired = submissionQuestions.value.find((question) =>
-    question.question_type !== "DS" && question.is_required && !hasAnswer(question)
-  );
+  const missingRequired = findMissingAnswer(submissionQuestions.value);
   if (missingRequired) {
     error.value = `請回答必填問題：${missingRequired.title ?? "未命名問題"}`;
     return;
   }
   submitting.value = true;
   try {
-    const answeredQuestions = submissionQuestions.value.filter((question) =>
-      question.question_type !== "DS" && hasAnswer(question)
-    );
     const consentDocument = form.value?.consent;
     if (!consentDocument) throw new Error("這份問卷尚未設定知情同意書");
     await submitPublicForm(
       publicToken.value,
       email.value,
-      answeredQuestions.map(answerPayload),
+      submissionQuestions.value.map(answerPayload),
       {
         consent_id: consentDocument.consent_id,
-        participant_name: participantName.value.trim(),
         participant_agreed: participantAgreed.value,
-        secondary_use_agreed: consentDocument.secondary_use_enabled && secondaryUseAgreed.value,
-        is_adult: consentDocument.requires_guardian ? ageStatus.value === "adult" : true,
-        guardian_name: ageStatus.value === "minor" ? guardianName.value.trim() : null,
-        guardian_relationship: ageStatus.value === "minor" ? guardianRelationship.value.trim() : null,
-        guardian_agreed: ageStatus.value === "minor" ? guardianAgreed.value : null
+        secondary_use_agreed: consentDocument.secondary_use_enabled && secondaryUseAgreed.value
       }
     );
     submitted.value = true;
@@ -201,11 +173,6 @@ const submit = async (): Promise<void> => {
   }
 };
 
-const currentPageHasMissingRequired = (): QuestionResponse | undefined =>
-  questions.value.find((question) =>
-    question.question_type !== "DS" && question.is_required && !hasAnswer(question)
-  );
-
 const goToPreviousBlock = (): void => {
   if (currentOutcomePageIndex.value <= 0) return;
   currentOutcomePageIndex.value -= 1;
@@ -215,7 +182,7 @@ const goToPreviousBlock = (): void => {
 
 const submitOrContinue = async (): Promise<void> => {
   if (isBlockByBlock.value && currentOutcomePageIndex.value < outcomePages.value.length - 1) {
-    const missingRequired = currentPageHasMissingRequired();
+    const missingRequired = findMissingAnswer(questions.value);
     if (missingRequired) {
       error.value = `請回答必填問題：${missingRequired.title ?? "未命名問題"}`;
       return;
@@ -230,6 +197,7 @@ const submitOrContinue = async (): Promise<void> => {
 
 const changeEmail = (): void => {
   emailVerified.value = false;
+  basicCompleted.value = false;
   currentOutcomePageIndex.value = 0;
   error.value = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -258,11 +226,15 @@ onMounted(() => void load());
           <div class="public-heading__accent"></div>
           <p class="eyebrow">問卷填答</p>
           <h1>{{ form.title }}</h1>
-          <p>{{ form.content }}</p>
+          <p v-if="form.content">{{ form.content }}</p>
           <small><b>*</b> 表示必填問題</small>
+          <div v-if="emailVerified" class="email-confirmed">
+            <span>填答電子郵件：{{ email }}</span>
+            <button type="button" @click="changeEmail">更換</button>
+          </div>
         </header>
 
-        <form v-if="!consentAccepted" class="consent-step" @submit.prevent="acceptConsent">
+        <form v-if="!emailVerified" @submit.prevent="acceptConsent">
           <section class="consent-card">
             <div class="consent-card__heading">
               <p class="eyebrow">填答前請先閱讀</p>
@@ -288,73 +260,48 @@ onMounted(() => void load());
             </div>
           </section>
 
-          <section class="consent-card consent-signature">
+          <section class="consent-card consent-fields">
             <label class="consent-check">
-              <input v-model="hasReadConsent" type="checkbox" />
-              <span>我已閱讀並了解上述知情同意書內容。</span>
+              <input v-model="hasReadConsent" type="checkbox" :disabled="checkingEmail" required />
+              <span>我已閱讀並了解上述知情同意書內容。<b>*</b></span>
             </label>
-            <label class="consent-check consent-check--required">
-              <input v-model="participantAgreed" type="checkbox" />
+            <label class="consent-check">
+              <input v-model="participantAgreed" type="checkbox" :disabled="checkingEmail" required />
               <span>我自願參與本次問卷，並同意將資料用於上述計畫用途。<b>*</b></span>
             </label>
-            <label class="consent-input">
-              <span>參與者姓名（電子簽署）<b>*</b></span>
-              <input v-model="participantName" autocomplete="name" placeholder="請輸入姓名" />
-            </label>
-
-            <fieldset v-if="form.consent.requires_guardian" class="age-choice">
-              <legend>參與者是否已滿 18 歲？<b>*</b></legend>
-              <label><input v-model="ageStatus" type="radio" value="adult" /> 已滿 18 歲</label>
-              <label><input v-model="ageStatus" type="radio" value="minor" /> 未滿 18 歲</label>
-            </fieldset>
-
-            <div v-if="form.consent.requires_guardian && ageStatus === 'minor'" class="guardian-fields">
-              <div>
-                <label class="consent-input">
-                  <span>法定代理人姓名<b>*</b></span>
-                  <input v-model="guardianName" autocomplete="name" />
-                </label>
-                <label class="consent-input">
-                  <span>與參與者關係<b>*</b></span>
-                  <input v-model="guardianRelationship" placeholder="例如：父親、母親" />
-                </label>
-              </div>
-              <label class="consent-check consent-check--required">
-                <input v-model="guardianAgreed" type="checkbox" />
-                <span>本人為參與者之法定代理人，已閱讀並同意其參與本次問卷。<b>*</b></span>
-              </label>
-            </div>
-
             <label v-if="form.consent.secondary_use_enabled" class="consent-check consent-check--optional">
               <input v-model="secondaryUseAgreed" type="checkbox" />
               <span>我另外同意資料經去識別化後，供其他經審核的教學或研究使用。<small>此項為選填，不影響是否能參與問卷。</small></span>
+            </label>
+            <label class="consent-input">
+              <span>填答者的電子郵件 <b>*</b></span>
+              <input
+                v-model="email"
+                type="email"
+                autocomplete="email"
+                placeholder="請輸入電子郵件"
+                aria-describedby="respondent-email-hint"
+                :readonly="checkingEmail"
+                required
+              />
+              <small id="respondent-email-hint">每個電子郵件只能填寫此表單一次。</small>
             </label>
           </section>
 
           <p v-if="error" class="submit-error" role="alert">{{ error }}</p>
           <div class="consent-actions">
-            <button class="decline-button" type="button" @click="declineConsent">不同意並離開</button>
-            <button class="submit-button" type="submit">同意並繼續</button>
+            <button class="decline-button" type="button" :disabled="checkingEmail" @click="declineConsent">不同意並離開</button>
+            <button class="submit-button" type="submit" :disabled="checkingEmail">
+              {{ checkingEmail ? "檢查電子郵件中…" : "同意並繼續" }}
+            </button>
           </div>
         </form>
 
-        <form v-else-if="!emailVerified" class="email-step" @submit.prevent="verifyEmail">
+        <form v-else-if="basicQuestions.length && !basicCompleted" @submit.prevent="continueFromBasic">
           <section class="basic-section-heading">
             <p class="eyebrow">基本資料</p>
             <h2>{{ respondentPage?.title || '基本資料' }}</h2>
             <p>{{ respondentPage?.content || '請先填寫基本資料。' }}</p>
-          </section>
-          <section class="answer-card respondent-card">
-            <h2>電子郵件 <b>*</b></h2>
-            <label class="sr-only" for="respondent-email">電子郵件</label>
-            <input
-              id="respondent-email"
-              v-model="email"
-              type="email"
-              autocomplete="email"
-              placeholder="請輸入電子郵件"
-              required
-            />
           </section>
 
           <template v-for="question in basicQuestions" :key="question.question_id">
@@ -363,46 +310,40 @@ onMounted(() => void load());
               <p v-if="question.title && question.content">{{ question.content }}</p>
             </section>
             <section v-else class="answer-card">
-              <h2>{{ question.title }} <b v-if="question.is_required">*</b></h2>
+              <h2>{{ question.title }} <b>*</b></h2>
               <textarea
                 v-if="question.question_type === 'OQ'"
                 v-model="answers[question.question_id]"
                 rows="3"
                 placeholder="請輸入你的回答"
-                :required="question.is_required"
+                required
               ></textarea>
-              <div v-else-if="question.question_type === 'SC'" class="scale-answer">
-                <label v-for="score in (question.scale_end ?? 5) - (question.scale_begin ?? 1) + 1" :key="score">
-                  <span>{{ score + (question.scale_begin ?? 1) - 1 }}</span>
-                  <input v-model.number="answers[question.question_id]" type="radio" :name="question.question_id" :value="score + (question.scale_begin ?? 1) - 1" :required="question.is_required" />
-                </label>
-              </div>
+              <ScaleAnswer
+                v-else-if="question.question_type === 'SC'"
+                :question="question"
+                :model-value="Number(answers[question.question_id])"
+                @update:model-value="answers[question.question_id] = $event"
+              />
               <DateInput
                 v-else-if="question.question_type === 'DT'"
                 :model-value="String(answers[question.question_id] ?? '')"
-                :required="question.is_required"
+                required
                 @update:model-value="answers[question.question_id] = $event"
               />
               <div v-else class="choice-answer">
                 <label v-for="option in question.options" :key="option.option_id">
-                  <input v-model="answers[question.question_id]" :type="question.is_multiple ? 'checkbox' : 'radio'" :name="question.question_id" :value="option.option_id" :required="question.is_required && !question.is_multiple" />
+                  <input v-model="answers[question.question_id]" :type="question.is_multiple ? 'checkbox' : 'radio'" :name="question.question_id" :value="option.option_id" :required="!question.is_multiple" />
                   {{ option.label }}
                 </label>
-                <small v-if="question.is_multiple">可複選</small>
+                <small v-if="question.is_multiple">請至少選擇一項，可複選。</small>
               </div>
             </section>
           </template>
           <p v-if="error" class="submit-error" role="alert">{{ error }}</p>
-          <button class="submit-button" type="submit" :disabled="checkingEmail">
-            {{ checkingEmail ? "檢查中…" : "確認基本資料並開始填寫" }}
-          </button>
+          <button class="submit-button" type="submit">確認基本資料並開始填寫</button>
         </form>
 
         <form v-else @submit.prevent="submitOrContinue">
-          <section class="email-confirmed">
-            <span>填答電子郵件：{{ email }}</span>
-            <button type="button" @click="changeEmail">更換</button>
-          </section>
 
           <section v-if="isBlockByBlock && currentOutcomePage" class="outcome-section-heading">
             <p class="eyebrow">區塊 {{ currentOutcomePageIndex + 1 }} / {{ outcomePages.length }}</p>
@@ -417,33 +358,27 @@ onMounted(() => void load());
             </section>
 
             <section v-else class="answer-card">
-              <h2>{{ index + 1 }}. {{ question.title }} <b v-if="question.is_required">*</b></h2>
+              <h2>{{ index + 1 }}. {{ question.title }} <b>*</b></h2>
 
               <textarea
                 v-if="question.question_type === 'OQ'"
                 v-model="answers[question.question_id]"
                 rows="3"
                 placeholder="請輸入你的回答"
-                :required="question.is_required"
+                required
               ></textarea>
 
-              <div v-else-if="question.question_type === 'SC'" class="scale-answer">
-                <label v-for="score in (question.scale_end ?? 5) - (question.scale_begin ?? 1) + 1" :key="score">
-                  <span>{{ score + (question.scale_begin ?? 1) - 1 }}</span>
-                  <input
-                    v-model.number="answers[question.question_id]"
-                    type="radio"
-                    :name="question.question_id"
-                    :value="score + (question.scale_begin ?? 1) - 1"
-                    :required="question.is_required"
-                  />
-                </label>
-              </div>
+              <ScaleAnswer
+                v-else-if="question.question_type === 'SC'"
+                :question="question"
+                :model-value="Number(answers[question.question_id])"
+                @update:model-value="answers[question.question_id] = $event"
+              />
 
               <DateInput
                 v-else-if="question.question_type === 'DT'"
                 :model-value="String(answers[question.question_id] ?? '')"
-                :required="question.is_required"
+                required
                 @update:model-value="answers[question.question_id] = $event"
               />
 
@@ -454,11 +389,11 @@ onMounted(() => void load());
                     :type="question.is_multiple ? 'checkbox' : 'radio'"
                     :name="question.question_id"
                     :value="option.option_id"
-                    :required="question.is_required && !question.is_multiple"
+                    :required="!question.is_multiple"
                   />
                   {{ option.label }}
                 </label>
-                <small v-if="question.is_multiple">可複選</small>
+                <small v-if="question.is_multiple">請至少選擇一項，可複選。</small>
               </div>
             </section>
           </template>
@@ -487,83 +422,78 @@ onMounted(() => void load());
 </template>
 
 <style scoped>
-.public-shell { min-height: 100vh; padding: 42px 18px 80px; background: #f4f0f7; color: #302b34; font-family: Inter, "Noto Sans TC", "PingFang TC", system-ui, sans-serif; }
+.public-shell { min-height: 100vh; padding: 36px 18px 80px; background: var(--ui-canvas); color: var(--ui-text); }
 .public-form { display: grid; width: min(680px, 100%); margin: 0 auto; gap: 14px; }
-.public-heading, .answer-card, .description-card, .state-card { position: relative; overflow: hidden; padding: 30px 34px; border: 1px solid #e3dce8; border-radius: 12px; background: #fff; box-shadow: 0 3px 14px rgba(50, 35, 60, .05); }
-.public-heading__accent { position: absolute; top: 0; right: 0; left: 0; height: 9px; background: linear-gradient(90deg, #684486, #a27cba); }
-.eyebrow { margin: 7px 0 12px !important; color: #765292 !important; font-size: 14px !important; font-weight: 750; letter-spacing: .16em; }
-.public-heading h1 { margin: 0 0 12px; font-size: 24px; letter-spacing: -.035em; }
-.public-heading p { margin: 0; color: #6f6873; font-size: 14px; line-height: 1.7; }
-.public-heading small { display: block; margin-top: 22px; color: #99929c; font-size: 14px; }
-.public-heading b, .answer-card h2 b { color: #b1485c; }
-.basic-section-heading, .outcome-section-heading { padding: 23px 28px; border: 1px solid #d8cbe0; border-left: 5px solid #765292; border-radius: 12px; background: #faf7fc; }
-.basic-section-heading h2, .outcome-section-heading h2 { margin: 0 0 7px; color: #4b3d54; font-size: 18px; }
-.basic-section-heading p:last-child, .outcome-section-heading p:last-child { margin: 0; color: #756b79; font-size: 14px; line-height: 1.6; }
+.public-heading, .answer-card, .description-card, .state-card, .consent-card { border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); }
+.public-heading, .answer-card, .description-card, .state-card { position: relative; overflow: hidden; padding: 28px 32px; }
+.public-heading__accent { position: absolute; inset: 0 0 auto; height: 4px; background: var(--ui-emphasis); }
+.public-shell .eyebrow { margin: 0 0 8px; color: var(--ui-accent); font-size: 14px; font-weight: 750; letter-spacing: .06em; }
+.public-heading h1 { margin: 0 0 12px; }
+.public-heading p { margin: 0; color: var(--ui-text-muted); font-size: 16px; line-height: 1.7; }
+.public-heading small { display: block; margin-top: 16px; color: var(--ui-text-muted); font-size: 14px; }
+.public-heading b, .answer-card h2 b { color: var(--ui-danger); }
+.basic-section-heading, .outcome-section-heading { padding: 22px 28px; border: 1px solid var(--ui-border); border-left: 3px solid var(--ui-accent); border-radius: var(--ui-radius); background: var(--ui-accent-soft); overflow-wrap: anywhere; }
+.basic-section-heading h2, .outcome-section-heading h2 { margin: 0 0 7px; color: var(--ui-text); font-size: var(--ui-section-title); }
+.basic-section-heading p:last-child, .outcome-section-heading p:last-child { margin: 0; color: var(--ui-text-muted); font-size: 16px; line-height: 1.6; }
 form { display: grid; gap: 14px; }
-.consent-card { overflow: hidden; border: 1px solid #e3dce8; border-radius: 12px; background: #fff; box-shadow: 0 3px 14px rgba(50, 35, 60, .05); }
-.consent-card__heading { padding: 29px 32px 23px; border-bottom: 1px solid #eee8f1; background: #fcfafc; }
-.consent-card__heading h2 { margin: 0 0 9px; color: #3c3341; font-size: 22px; line-height: 1.45; }
-.consent-card__heading strong { color: #6e6373; font-size: 16px; font-weight: 600; }
-.consent-copy { padding: 27px 32px 30px; color: #554d59; font-size: 16px; line-height: 1.85; }
-.consent-copy h3 { margin: 28px 0 7px; color: #3e3742; font-size: 16px; }
+.consent-card { overflow: hidden; }
+.consent-card__heading { padding: 26px 32px 22px; border-bottom: 1px solid var(--ui-divider); background: var(--ui-accent-soft); }
+.consent-card__heading h2 { margin: 0 0 9px; color: var(--ui-text); font-size: var(--ui-section-title); line-height: 1.45; }
+.consent-card__heading strong { color: var(--ui-text-muted); font-size: 16px; font-weight: 600; }
+.consent-copy { padding: 27px 32px 30px; color: var(--ui-text-muted); font-size: 16px; line-height: 1.85; }
+.consent-copy h3 { margin: 28px 0 7px; color: var(--ui-text); font-size: 16px; }
 .consent-copy p { margin: 0; white-space: pre-wrap; }
-.consent-copy a { color: #684486; }
-.consent-signature { display: grid; gap: 18px; padding: 28px 32px; }
-.consent-check { display: grid; grid-template-columns: 20px 1fr; align-items: start; gap: 11px; color: #504852; font-size: 16px; line-height: 1.65; }
-.consent-check input, .age-choice input { width: 17px; height: 17px; margin: 4px 0 0; accent-color: #765292; }
-.consent-check b, .consent-input b, .age-choice b { color: #b1485c; }
-.consent-check--optional { padding: 16px; border: 1px solid #ddd2e3; border-radius: 9px; background: #faf7fc; }
-.consent-check small { display: block; margin-top: 4px; color: #7f7583; font-size: 14px; }
-.consent-input { display: grid; gap: 8px; color: #504852; font-size: 15px; font-weight: 650; }
-.consent-input input { box-sizing: border-box; width: 100%; border: 1px solid #d9d1dd; border-radius: 8px; padding: 11px 12px; outline: 0; color: #413a45; font: inherit; font-weight: 400; }
-.consent-input input:focus { border-color: #765292; box-shadow: 0 0 0 3px rgba(118, 82, 146, .1); }
-.age-choice { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0; border: 0; padding: 0; }
-.age-choice legend { width: 100%; margin-bottom: 5px; color: #504852; font-size: 15px; font-weight: 650; }
-.age-choice label { display: flex; align-items: center; gap: 8px; color: #5f5663; font-size: 16px; }
-.guardian-fields { display: grid; gap: 18px; padding: 20px; border: 1px solid #dccde4; border-radius: 10px; background: #fbf8fc; }
-.guardian-fields > div { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.consent-copy a { color: var(--ui-accent); }
+.consent-fields { display: grid; gap: 18px; padding: 28px 32px; }
+.consent-check { display: grid; grid-template-columns: 20px 1fr; align-items: start; gap: 11px; color: var(--ui-text); font-size: 16px; line-height: 1.65; }
+.consent-check input { width: 17px; height: 17px; margin: 4px 0 0; accent-color: var(--ui-accent); }
+.consent-check b, .consent-input b { color: var(--ui-danger); }
+.consent-check--optional { padding: 16px; border: 1px solid var(--ui-divider); border-radius: var(--ui-radius); background: var(--ui-canvas); }
+.consent-check small { display: block; margin-top: 4px; color: var(--ui-text-muted); font-size: 14px; }
+.consent-input { display: grid; gap: 8px; color: var(--ui-text); font-size: 15px; font-weight: 650; }
+.consent-input input { width: 100%; min-height: 44px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 11px 12px; color: var(--ui-text); font: inherit; font-weight: 400; }
+.consent-input small { color: var(--ui-text-muted); font-size: 14px; font-weight: 400; }
 .consent-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.decline-button { min-height: 44px; padding: 0 20px; border: 1px solid #d3cad7; border-radius: 8px; background: #fff; color: #655d69; font-weight: 650; }
-.answer-card h2 { margin: 0 0 24px; font-size: 14px; font-weight: 650; line-height: 1.6; }
-.answer-card textarea, .answer-card > input, .answer-card > .date-input { width: 100%; padding: 10px 2px; resize: vertical; border: 0; border-bottom: 1px solid #bcb5c0; border-radius: 0; outline: 0; color: inherit; }
-.answer-card textarea:focus, .answer-card > input:focus, .answer-card > .date-input:focus-within { border-color: #765292; border-bottom-width: 2px; }
-.description-card { padding: 28px 32px; color: #4e4752; font-size: 14px; line-height: 1.8; }
-.description-card h3 { margin: 0; color: #38323c; font-size: 16px; font-weight: 650; line-height: 1.6; }
+.answer-card h2 { margin: 0 0 18px; font-size: 16px; font-weight: 700; line-height: 1.6; }
+.answer-card textarea, .answer-card > .date-input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); color: inherit; }
+.answer-card textarea { display: block; resize: vertical; }
+.public-shell :is(button, input, textarea, a):focus-visible, .answer-card > .date-input:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.description-card { padding: 28px 32px; color: var(--ui-text); font-size: 14px; line-height: 1.8; }
+.description-card h3 { margin: 0; color: var(--ui-text); font-size: 16px; font-weight: 650; line-height: 1.6; }
 .description-card p { margin: 26px 0 0; white-space: pre-wrap; }
-.scale-answer { display: flex; justify-content: center; gap: clamp(18px, 6vw, 48px); }
-.scale-answer label { display: grid; justify-items: center; gap: 10px; color: #716a75; font-size: 14px; }
-.scale-answer input, .choice-answer input { accent-color: #765292; }
+.choice-answer input { accent-color: var(--ui-accent); }
 .choice-answer { display: grid; gap: 17px; }
-.choice-answer label { display: flex; align-items: center; gap: 10px; color: #5f5863; font-size: 14px; }
-.respondent-card { display: grid; gap: 8px; }
-.respondent-card label { font-size: 14px; font-weight: 650; }
-.step-label { margin: 0 0 6px; color: #765292; font-size: 14px; font-weight: 700; }
-.email-hint { margin: -12px 0 14px; color: #817986; font-size: 14px; line-height: 1.6; }
-.email-confirmed { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #dcd1e2; border-radius: 9px; background: #faf7fc; color: #665d6b; font-size: 14px; }
-.email-confirmed button { border: 0; background: transparent; color: #765292; font-weight: 650; }
-.choice-answer small { color: #918996; font-size: 14px; }
-.submit-button { justify-self: start; min-height: 44px; padding: 0 24px; border: 0; border-radius: 8px; background: #694786; color: #fff; font-weight: 650; }
-.submit-button:disabled { cursor: wait; opacity: .55; }
+.choice-answer label { display: flex; align-items: center; gap: 10px; color: var(--ui-text); font-size: 16px; }
+.email-confirmed { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--ui-divider); color: var(--ui-text-muted); font-size: 14px; }
+.email-confirmed > span { min-width: 0; overflow-wrap: anywhere; }
+.email-confirmed button { border: 0; background: transparent; color: var(--ui-accent); font-weight: 650; }
+.choice-answer small { color: var(--ui-text-muted); font-size: 14px; }
+.submit-button, .decline-button, .previous-button { min-height: 44px; padding: 0 20px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); color: var(--ui-text); font-size: 16px; font-weight: 650; }
+.submit-button { justify-self: start; padding-inline: 24px; border-color: var(--ui-action); background: var(--ui-action); color: #fff; }
+.submit-button:hover:not(:disabled) { background: var(--ui-action-hover); }
+:is(.decline-button, .previous-button):hover:not(:disabled) { background: var(--ui-subtle); }
+:is(.submit-button, .decline-button, .previous-button):disabled { cursor: wait; opacity: .55; }
 .form-actions { display: flex; align-items: center; gap: 10px; }
-.previous-button { min-height: 44px; padding: 0 22px; border: 1px solid #cfc4d5; border-radius: 8px; background: #fff; color: #684884; font-weight: 650; }
-.previous-button:disabled { cursor: wait; opacity: .55; }
-.submit-error { margin: 0; padding: 13px 16px; border-radius: 8px; background: #fff0f3; color: #943c50; font-size: 14px; }
+.submit-error { margin: 0; padding: 13px 16px; border-radius: var(--ui-radius); background: var(--ui-danger-soft); color: var(--ui-danger); font-size: 14px; }
 .state-card { text-align: center; }
-.state-card--error { color: #943c50; }
+.state-card--error { color: var(--ui-danger); }
 .state-card--success { padding: 60px 30px; }
-.state-card--success span { display: inline-grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: #e5f1e8; color: #3d7550; font-size: 20px; }
+.state-card--success span { display: inline-grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: var(--ui-success-soft); color: var(--ui-success); font-size: 20px; }
 .state-card--success h1 { margin: 20px 0 8px; }
-.state-card--success p { margin: 0; color: #79727c; }
+.state-card--success p { margin: 0; color: var(--ui-text-muted); }
 .state-card--declined { padding: 60px 30px; }
 .state-card--declined h1 { margin: 0 0 10px; }
-.state-card--declined p { margin: 0; color: #79727c; line-height: 1.7; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.state-card--declined p { margin: 0; color: var(--ui-text-muted); line-height: 1.7; }
 @media (max-width: 560px) {
-  .public-shell { padding-top: 18px; }
-  .public-heading, .answer-card, .description-card { padding: 25px 22px; }
-  .consent-card__heading, .consent-copy, .consent-signature { padding-right: 22px; padding-left: 22px; }
-  .guardian-fields > div { grid-template-columns: 1fr; }
+  .public-shell { padding: 16px 12px 56px; }
+  .public-form, form { grid-template-columns: minmax(0, 1fr); }
+  .public-heading, .answer-card, .description-card { padding: 22px 18px; overflow-wrap: anywhere; }
+  .consent-card__heading, .consent-copy, .consent-fields { padding-right: 18px; padding-left: 18px; overflow-wrap: anywhere; }
+  .consent-input input, .answer-card textarea { font-size: 16px; }
   .consent-actions { align-items: stretch; flex-direction: column-reverse; }
   .consent-actions button { width: 100%; }
+  .choice-answer label { min-height: 44px; }
+  .email-confirmed button { flex: none; min-height: 44px; }
+  .form-actions button { flex: 1; }
 }
 </style>

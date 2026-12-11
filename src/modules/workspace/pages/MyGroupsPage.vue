@@ -100,6 +100,6 @@ const handleDelete = async (): Promise<void> => {
 <style scoped>
 .delete-error {
   margin: 0 0 24px;
-  color: #c00;
+  color: var(--ui-danger);
 }
 </style>

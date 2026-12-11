@@ -97,31 +97,32 @@ const nextVerifyText = computed(() =>
 }
 
 .button {
+  border-radius: var(--ui-radius);
   display: inline-flex;
   align-items: center;
   min-height: 40px;
   padding: 8px 16px;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
 
 .button--primary {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button:hover {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 .button--primary:hover {
-  background: #fff;
-  color: #000;
+  background: var(--ui-panel);
+  color: var(--ui-text);
 }
 
 .profile__eyebrow {
@@ -136,7 +137,7 @@ const nextVerifyText = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #000;
+  color: var(--ui-text);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -154,58 +155,59 @@ const nextVerifyText = computed(() =>
 
 h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .profile__list {
   margin: 8px 0 0;
-  border-top: 2px solid #000;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
 }
 
 .profile__row {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr);
-  gap: 20px;
-  align-items: center;
-  min-height: 64px;
-  border-bottom: 1px solid #000;
+  align-items: stretch;
+  min-height: 50px;
+  border-bottom: 1px solid var(--ui-divider);
 }
 
+.profile__row:last-child { border-bottom: 0; }
+.profile__row :is(dt, dd) { align-content: center; padding: 12px 16px; }
+
 .profile__row dt {
-  color: #777;
-  font-size: 14px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
 
 .profile__row dd {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 
 .profile__role {
+  border-radius: var(--ui-radius-pill);
   display: inline-block;
   padding: 4px 10px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   font-size: 14px;
   font-weight: 700;
 }
 
 .profile__role--admin,
 .profile__role--db_editor {
-  background: #000;
+  background: var(--ui-action);
   color: #fff;
 }
 
 @media (max-width: 560px) {
   .profile__row {
     grid-template-columns: 1fr;
-    gap: 4px;
-    padding: 12px 0;
   }
 }
 </style>

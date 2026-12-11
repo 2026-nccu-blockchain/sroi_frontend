@@ -1,4 +1,6 @@
 import type { ApiEnvelope } from "@/shared/api/http";
+import type { DateFilters } from "@/shared/utils/dateFilter";
+import type { ProxyCurrency } from "@/modules/proxy-variables/api/financialProxy.api";
 
 export type ProjectStatus = "draft" | "published";
 
@@ -26,8 +28,11 @@ export interface ProjectCost {
   cost_id: string;
   stakeholder_id?: string | null;
   name: string;
-  // 單價，小計 = price × quantity
+  // 原幣單價
   price: number;
+  currency: ProxyCurrency;
+  exchange_rate_month: string | null;
+  exchange_rate: string | null;
   quantity: number;
   funding_source: string;
   position: number;
@@ -40,6 +45,8 @@ export interface ProjectCostPayload {
   cost_id?: string;
   name: string;
   price: number;
+  currency: ProxyCurrency;
+  exchange_rate_month: string | null;
   quantity: number;
   funding_source: string;
 }
@@ -56,7 +63,7 @@ export interface StakeholderDraft {
   pre_form_id: string | null;
   post_form_id: string | null;
   outcomes: Array<Pick<ProjectOutcome, "outcome_id" | "name">>;
-  costs: Array<ProjectCostPayload & { key: string }>;
+  costs: Array<ProjectCostPayload & { key: string; exchange_rate: string | null }>;
 }
 
 export interface ProjectCostsResponse {
@@ -92,6 +99,15 @@ export interface LinkedProjectForm {
 // 依專案期間計算的進度狀態；有 closed_at 是已結案，送出發布後（review_requested_at）是審核中，審核同意（published_at）是已發布
 export type ProjectPhase = "not_started" | "in_progress" | "pending_close" | "closed" | "reviewing" | "published";
 export type ProjectPhaseTab = ProjectPhase | "all";
+
+// 專案列表的搜尋條件；空字串、空陣列代表不限；時間條件是 "YYYY-MM"（台灣時間）
+export interface ProjectFilters extends DateFilters {
+  name: string;
+  organization: string;
+  // 只有管理員所有專案有擁有者欄位
+  owner: string;
+  phases: ProjectPhase[];
+}
 
 export interface WorkspaceProject {
   project_id: string;
@@ -147,8 +163,6 @@ export type ProjectListItem = Pick<
   | "group_title"
 > & {
   forms?: WorkspaceProject["forms"];
-  // 管理員列表不帶 forms，改帶這個
-  has_published_form?: boolean;
 };
 
 export interface ProjectPayload {
@@ -242,6 +256,8 @@ export interface Group {
   reason?: string;
   // 只有管理員的所有群組會帶
   creator?: GroupUser | null;
+  // 只有群組列表會帶：所有組長，依加入時間由早到晚
+  leaders?: GroupUser[];
 }
 
 export interface GroupBuckets {
