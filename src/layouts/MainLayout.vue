@@ -14,6 +14,7 @@ const { user, logout } = useAuth();
 const mobileMenuOpen = ref(false);
 const mobileMenuButton = ref<HTMLButtonElement | null>(null);
 const sharedMenuOpen = ref(false);
+const sharedMenuButton = ref<HTMLButtonElement | null>(null);
 const adminMenu = ref<HTMLDetailsElement | null>(null);
 const adminMenuButton = ref<HTMLElement | null>(null);
 
@@ -40,10 +41,19 @@ const closeMenus = (event: FocusEvent): void => {
   if (adminMenu.value && !adminMenu.value.contains(next)) adminMenu.value.open = false;
 };
 
+const setSharedMenuFromPointer = (event: PointerEvent, open: boolean): void => {
+  if (event.pointerType === "mouse" && !window.matchMedia("(max-width: 1040px)").matches) {
+    sharedMenuOpen.value = open;
+  }
+};
+
 const handleMenuEscape = (): void => {
   if (adminMenu.value?.open) {
     adminMenu.value.open = false;
     adminMenuButton.value?.focus();
+  } else if (sharedMenuOpen.value && sharedMenuButton.value?.getClientRects().length) {
+    sharedMenuOpen.value = false;
+    sharedMenuButton.value.focus();
   } else if (mobileMenuOpen.value) {
     mobileMenuOpen.value = false;
     mobileMenuButton.value?.focus();
@@ -101,9 +111,14 @@ const handleLogout = async (): Promise<void> => {
             <RouterLink v-if="canUseWorkspace" class="site-nav__link" to="/workspace/groups" active-class="site-nav__link--active">
               我的群組
             </RouterLink>
-            <div class="site-shared">
+            <div
+              class="site-shared"
+              @pointerenter="setSharedMenuFromPointer($event, true)"
+              @pointerleave="setSharedMenuFromPointer($event, false)"
+            >
               <button
                 id="shared-databases-toggle"
+                ref="sharedMenuButton"
                 type="button"
                 class="site-nav__link site-shared__toggle"
                 :class="{ 'site-nav__link--active': inSharedDatabases }"
@@ -183,7 +198,7 @@ const handleLogout = async (): Promise<void> => {
 .site-shared__toggle { border-inline: 0; border-top: 0; border-radius: 0; padding-inline: 0; background: transparent; }
 .site-shared__arrow { width: 7px; height: 7px; margin-inline: 2px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: translateY(-2px) rotate(135deg); }
 .site-shared__toggle[aria-expanded="true"] .site-shared__arrow { transform: translateY(2px) rotate(-45deg); }
-.site-shared__links { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 0; display: grid; min-width: max(100%, 176px); gap: 2px; padding: 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); box-shadow: var(--ui-shadow); }
+.site-shared__links { position: absolute; inset-block-start: 100%; inset-inline-start: 0; display: grid; min-width: max(100%, 176px); gap: 2px; padding: 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-panel); box-shadow: var(--ui-shadow); }
 .site-shared__link { display: flex; align-items: center; min-height: 44px; padding: 5px 12px; border-radius: var(--ui-radius); color: var(--ui-text); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; }
 .site-shared__link:hover { background: var(--ui-subtle); }
 .site-shared__link--active, .site-shared__link--active:hover { background: var(--ui-accent-soft); color: var(--ui-accent); }
